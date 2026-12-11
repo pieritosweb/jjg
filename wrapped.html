@@ -118,6 +118,10 @@
   .chip { background: rgba(255,255,255,.14); border-radius: 100px; padding: 7px 14px; font-size: .85rem; font-weight: 600; }
   .bg-6 .chip { background: rgba(0,0,0,.1); }
 
+  .desglose { margin-top: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .desglose-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: rgba(0,0,0,.1); border-radius: 14px; padding: 11px 14px; font-size: .92rem; font-weight: 600; }
+  .desglose-fila small { display: block; font-size: .74rem; opacity: .7; font-weight: 500; margin-top: 2px; }
+  .desglose-fila b { font-family: 'Poppins', sans-serif; font-size: 1.05rem; white-space: nowrap; }
   .arquetipo-emoji { font-size: 5rem; line-height: 1; margin-bottom: 10px; }
 
   /* Resumen compartible */
@@ -286,6 +290,15 @@ function calcular({ reservas, perfil, itemsMap }, comunidad) {
     .reduce((a, x) => a + (x.precio_original_manual - x.item_precio) * x.cantidad, 0);
   const ahorro = ahorroPuntos + ahorroCupon + ahorroFlash + ahorroEspecial;
   const flashCount = r.filter(x => x.flash_sale_slug).length;
+  const especialCount = r.filter(x => !x.flash_sale_slug && x.precio_original_manual > x.item_precio).length;
+  const cuponCount = r.filter(x => x.codigo_descuento_usado && x.descuento_codigo > 0).length;
+  const canjeCount = r.filter(x => x.puntos_canjeados > 0).length;
+  const puntosCanjeados = r.reduce((a, x) => a + (x.puntos_canjeados || 0), 0);
+  // Lo que realmente pagó: precio de la reserva menos canjes y cupones
+  const gastado = r.reduce((a, x) => a + (x.cantidad || 0) * (x.item_precio || 0) - (x.descuento_canje || 0) - (x.descuento_codigo || 0), 0);
+  // Puntos ganados: 1 por cada S/10 pagados en reservas sin canje ni flash sale
+  const puntosGanados = r.filter(x => !x.puntos_canjeados && !x.flash_sale_slug)
+    .reduce((a, x) => a + Math.floor(((x.cantidad || 0) * (x.item_precio || 0) - (x.descuento_codigo || 0)) / 10), 0);
 
   let topPct = null;
   if (comunidad && comunidad.clientes > 2) {
@@ -310,6 +323,8 @@ function calcular({ reservas, perfil, itemsMap }, comunidad) {
   if (flashCount >= 2) arq.extra = "⚡ Cazador de Flash Sales";
 
   return { r, productos, dias, distintos, cats, porMes, mesTop, estrella, ahorro, flashCount,
+    ahorroPuntos, ahorroCupon, ahorroFlash, ahorroEspecial, especialCount, cuponCount, canjeCount,
+    puntosCanjeados, gastado, puntosGanados,
     topPct, arq, primera: r[0], puntos: perfil.puntos || 0,
     nombre: perfil.nickname || (usuario.nombre || "").split(" ")[0] || "Jar Jar Lover",
     avatar: perfil.avatar_emoji || usuario.avatar || "", comunidad };
@@ -362,14 +377,33 @@ function construirSlides(d) {
       <div class="mes ${i === d.mesTop ? "top" : ""}"><div class="col" data-h="${Math.max(n ? 6 : 2, Math.round(n / maxMes * 100))}"></div><small>${MESES[i][0]}</small></div>`).join("")}
     </div>` });
 
-  if (d.ahorro >= 1 || d.puntos > 0) s.push({ bg: "bg-6", html: `
-    <div class="eyebrow anim">Comprar con cabeza</div>
-    ${d.ahorro >= 1 ? `<div class="titulo anim">Te ahorraste</div><div class="numero mediano anim">${soles(d.ahorro)}</div>` :
-      `<div class="titulo anim">Tienes guardados</div><div class="numero mediano anim">${d.puntos} pts</div>`}
+  if (d.gastado > 0) s.push({ bg: "bg-4", html: `
+    <div class="eyebrow anim">Tu inversión verde</div>
+    <div class="titulo anim">Este año invertiste en tu jungla</div>
+    <div class="numero mediano anim" data-contar-soles="${d.gastado.toFixed(2)}">S/ 0</div>
     <div class="chips anim">
-      ${d.puntos > 0 ? `<span class="chip">🌱 ${d.puntos} JarJar Puntos disponibles</span>` : ""}
-      ${d.flashCount ? `<span class="chip">⚡ ${d.flashCount} en Flash Sales</span>` : ""}
+      <span class="chip">🧾 ${d.dias} ${d.dias === 1 ? "pedido" : "pedidos"}</span>
+      <span class="chip">📊 Ticket promedio ${soles(d.gastado / Math.max(1, d.dias))}</span>
+      ${d.puntosGanados > 0 ? `<span class="chip">🌱 +${d.puntosGanados} JarJar Puntos ganados</span>` : ""}
     </div>` });
+
+  const filasAhorro = [
+    d.ahorroPuntos > 0 && ["🌱 Canje de JarJar Puntos", `${d.puntosCanjeados} pts en ${d.canjeCount} ${d.canjeCount === 1 ? "reserva" : "reservas"}`, d.ahorroPuntos],
+    d.ahorroCupon > 0 && ["🎟️ Cupones", `${d.cuponCount} ${d.cuponCount === 1 ? "cupón usado" : "cupones usados"}`, d.ahorroCupon],
+    d.ahorroFlash > 0 && ["⚡ Flash Sales", `${d.flashCount} ${d.flashCount === 1 ? "producto" : "productos"} en oferta relámpago`, d.ahorroFlash],
+    d.ahorroEspecial > 0 && ["🎁 Ofertas especiales", `${d.especialCount} ${d.especialCount === 1 ? "producto" : "productos"} con descuento`, d.ahorroEspecial]
+  ].filter(Boolean);
+  s.push({ bg: "bg-6", html: `
+    <div class="eyebrow anim">Comprar con cabeza</div>
+    ${d.ahorro >= 1 ? `
+      <div class="titulo anim">Te ahorraste</div>
+      <div class="numero mediano anim" data-contar-soles="${d.ahorro.toFixed(2)}">S/ 0</div>
+      <div class="desglose anim">${filasAhorro.map(([t, sub, m]) => `
+        <div class="desglose-fila"><span>${t}<small>${sub}</small></span><b>−${soles(m)}</b></div>`).join("")}
+      </div>` : `
+      <div class="titulo anim">Este año pagaste <em>precio completo</em></div>
+      <div class="texto anim">El próximo año aprovecha tus JarJar Puntos, los cupones y las Flash Sales 😉</div>`}
+    ${d.puntos > 0 ? `<div class="chips anim"><span class="chip">💚 Te quedan ${d.puntos} JarJar Puntos para canjear</span></div>` : ""}` });
 
   if (d.topPct && d.topPct <= 50) s.push({ bg: "bg-1", html: `
     <div class="eyebrow anim">Entre todos los clientes web</div>
@@ -466,6 +500,7 @@ function irA(n) {
   activa.querySelectorAll(".barra-fill").forEach(b => { b.style.width = "0"; requestAnimationFrame(() => requestAnimationFrame(() => b.style.width = b.dataset.w + "%")); });
   activa.querySelectorAll(".mes .col").forEach(b => { b.style.height = "0"; requestAnimationFrame(() => requestAnimationFrame(() => b.style.height = b.dataset.h + "%")); });
   activa.querySelectorAll("[data-contar]").forEach(contar);
+  activa.querySelectorAll("[data-contar-soles]").forEach(contarSoles);
   document.getElementById("stage").classList.toggle("claro", ["bg-2", "bg-6"].includes(slides[n].bg));
   document.getElementById("pista").style.display = slides[n].interactiva ? "none" : "";
   restante = DURACION;
@@ -495,6 +530,16 @@ function programar() {
     barra.style.width = "100%";
   }));
   timer = setTimeout(() => irA(idx + 1), restante);
+}
+
+function contarSoles(el) {
+  const fin = parseFloat(el.dataset.contarSoles) || 0, t0 = performance.now(), dur = 1300;
+  const paso = t => {
+    const p = Math.min(1, (t - t0) / dur);
+    el.textContent = soles(p < 1 ? Math.round(fin * (1 - Math.pow(1 - p, 3))) : fin);
+    if (p < 1) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
 }
 
 function contar(el) {
