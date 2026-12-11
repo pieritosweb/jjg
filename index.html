@@ -779,10 +779,10 @@
 </div>
 
 <a href="/wrapped" id="wrappedBanner" style="display:none;align-items:center;justify-content:space-between;gap:12px;margin:16px auto 0;max-width:1100px;width:calc(100% - 32px);padding:14px 18px;border-radius:16px;text-decoration:none;background:linear-gradient(120deg,#0f1f12 0%,#2a7a3b 60%,#d4609a 130%);color:#edf7ed;font-family:'DM Sans',sans-serif;box-shadow:0 6px 24px rgba(26,46,28,.25)">
-  <span><span style="display:block;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.75">Nuevo · Jar Jar Green Wrapped</span><span id="wrappedBannerTxt" style="font-family:'Spectral',serif;font-size:1.1rem;font-weight:700">Descubre tu año verde 🌿</span></span>
+  <span><span style="display:block;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.75">Nuevo · Jar Jar Green Wrapped</span><span id="wrappedBannerTxt" style="font-family:'Spectral',serif;font-size:1.1rem;font-weight:700">Descubre tu año <span style="white-space:nowrap">verde 🌿</span></span></span>
   <span style="background:#c6f36b;color:#0f1f12;padding:8px 16px;border-radius:100px;font-size:.82rem;font-weight:700;white-space:nowrap">Ver mi Wrapped →</span>
 </a>
-<script>(function(){var d=new Date(new Date().toLocaleString("en-US",{timeZone:"America/Lima"})),m=d.getMonth();if(m===11||m===0){var y=m===0?d.getFullYear()-1:d.getFullYear(),b=document.getElementById("wrappedBanner");b.style.display="flex";document.getElementById("wrappedBannerTxt").textContent="Descubre tu "+y+" verde 🌿";}})();</script>
+<script>(function(){var d=new Date(new Date().toLocaleString("en-US",{timeZone:"America/Lima"})),m=d.getMonth();if(m===11||m===0){var y=m===0?d.getFullYear()-1:d.getFullYear(),b=document.getElementById("wrappedBanner");b.style.display="flex";document.getElementById("wrappedBannerTxt").innerHTML="Descubre tu "+y+' <span style="white-space:nowrap">verde 🌿</span>';}})();</script>
 
 <div class="catalogo-layout">
 <aside class="sidebar-categorias" id="sidebarCategorias">
