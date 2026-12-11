@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tu año en Jar Jar Green — Wrapped</title>
+<meta name="description" content="Descubre tu año verde en Jar Jar Green: tus plantas, tu categoría favorita, tu mes más activo y más.">
+<meta property="og:title" content="🌿 Jar Jar Green Wrapped — tu año verde">
+<meta property="og:description" content="Tus plantas, tu categoría favorita, tu mes más verde y tu perfil de cultivador. ¡Descubre tu Wrapped!">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jarjargreen.com/wrapped">
+<meta property="og:locale" content="es_PE">
+<meta property="og:image" content="https://jarjargreen.com/og-image.jpg">
+<meta property="og:image:secure_url" content="https://jarjargreen.com/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0f1f12">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1f12;
+    --verde-oscuro: #1a2e1c;
+    --verde-hoja: #2a7a3b;
+    --verde-claro: #4caf50;
+    --lima: #c6f36b;
+    --crema: #edf7ed;
+    --magenta: #d4609a;
+    --texto-tenue: rgba(237,247,237,0.7);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #000; color: var(--crema);
+    font-family: 'DM Sans', sans-serif;
+    overflow: hidden; -webkit-tap-highlight-color: transparent;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #stage {
+    position: relative; width: 100%; height: 100%;
+    max-width: 480px; max-height: 900px; overflow: hidden;
+    background: var(--bg);
+  }
+  @media (min-width: 520px) { #stage { border-radius: 24px; height: 94vh; box-shadow: 0 20px 80px rgba(0,0,0,.6); } }
+
+  /* Progreso */
+  .progreso {
+    position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 10px; right: 10px;
+    display: flex; gap: 4px; z-index: 20;
+  }
+  .progreso div { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden; }
+  .progreso div span { display: block; height: 100%; width: 0; background: #fff; }
+  .topbar {
+    position: absolute; top: calc(22px + env(safe-area-inset-top)); left: 14px; right: 10px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: .78rem; font-weight: 600; opacity: .9;
+  }
+  .topbar a, .topbar button { color: #fff; text-decoration: none; background: none; border: none; font-size: 1.3rem; cursor: pointer; padding: 4px 8px; }
+
+  /* Slides */
+  .slide {
+    position: absolute; inset: 0; padding: 80px 28px 60px;
+    display: flex; flex-direction: column; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .45s ease;
+  }
+  .slide.activa { opacity: 1; pointer-events: auto; }
+  .slide.activa .anim { animation: subir .7s cubic-bezier(.2,.8,.2,1) both; }
+  .slide.activa .anim:nth-child(2) { animation-delay: .15s; }
+  .slide.activa .anim:nth-child(3) { animation-delay: .3s; }
+  .slide.activa .anim:nth-child(4) { animation-delay: .45s; }
+  .slide.activa .anim:nth-child(5) { animation-delay: .6s; }
+  .slide.activa .anim:nth-child(6) { animation-delay: .75s; }
+  @keyframes subir { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .slide.activa .anim { animation: none; } }
+
+  .bg-1 { background: radial-gradient(circle at 20% 10%, #2a7a3b 0%, transparent 55%), radial-gradient(circle at 90% 90%, #d4609a55 0%, transparent 50%), var(--bg); }
+  .bg-2 { background: linear-gradient(160deg, #c6f36b 0%, #4caf50 60%, #1a2e1c 100%); color: #0f1f12; }
+  .bg-3 { background: radial-gradient(circle at 80% 20%, #d4609a 0%, transparent 55%), linear-gradient(180deg, #2b1030, #0f1f12); }
+  .bg-4 { background: linear-gradient(200deg, #1a2e1c 0%, #2a7a3b 100%); }
+  .bg-5 { background: radial-gradient(circle at 50% 110%, #c6f36b66 0%, transparent 60%), #0b1a0e; }
+  .bg-6 { background: linear-gradient(140deg, #f3e8ff 0%, #d4609a 70%, #6a1b9a 100%); color: #1d0b22; }
+  .bg-7 { background: radial-gradient(circle at 10% 90%, #4caf50aa 0%, transparent 50%), radial-gradient(circle at 90% 10%, #c6f36b55 0%, transparent 45%), #0f1f12; }
+
+  .eyebrow { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; opacity: .8; margin-bottom: 14px; }
+  .titulo { font-family: 'Spectral', serif; font-size: 2.1rem; line-height: 1.12; font-weight: 700; }
+  .titulo em { font-style: italic; color: var(--lima); }
+  .bg-2 .titulo em, .bg-6 .titulo em { color: inherit; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  .numero { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 6.5rem; line-height: 1; letter-spacing: -.03em; margin: 10px 0 6px; }
+  .numero.mediano { font-size: 3.6rem; }
+  .texto { font-size: 1.05rem; line-height: 1.5; opacity: .9; margin-top: 14px; }
+  .chico { font-size: .85rem; opacity: .75; margin-top: 10px; line-height: 1.45; }
+
+  .foto-item { width: 100%; aspect-ratio: 1; max-height: 34vh; object-fit: cover; border-radius: 20px; margin: 18px 0 8px; box-shadow: 0 12px 40px rgba(0,0,0,.4); background: #ffffff15; }
+  .nombre-item { font-family: 'Spectral', serif; font-size: 1.5rem; font-weight: 700; line-height: 1.2; margin-top: 10px; }
+  #stage.claro .topbar, #stage.claro .topbar a, #stage.claro .pista { color: #0f1f12; }
+  #stage.claro .progreso div { background: rgba(0,0,0,.18); }
+  #stage.claro .progreso div span { background: #0f1f12; }
+
+  .barras { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .barra-fila { font-size: .92rem; font-weight: 600; }
+  .barra-fila .lbl { display: flex; justify-content: space-between; margin-bottom: 5px; }
+  .barra-track { height: 12px; border-radius: 12px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .barra-fill { height: 100%; border-radius: 12px; background: var(--lima); width: 0; transition: width 1.1s cubic-bezier(.2,.8,.2,1) .4s; }
+
+  .meses { display: flex; align-items: flex-end; gap: 5px; height: 160px; margin-top: 26px; }
+  .mes { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
+  .mes .col { width: 100%; border-radius: 6px 6px 2px 2px; background: rgba(198,243,107,.35); height: 0; transition: height 1s cubic-bezier(.2,.8,.2,1) .3s; }
+  .mes.top .col { background: var(--lima); }
+  .mes small { font-size: .62rem; opacity: .7; font-weight: 600; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .chip { background: rgba(255,255,255,.14); border-radius: 100px; padding: 7px 14px; font-size: .85rem; font-weight: 600; }
+  .bg-6 .chip { background: rgba(0,0,0,.1); }
+
+  .arquetipo-emoji { font-size: 5rem; line-height: 1; margin-bottom: 10px; }
+
+  /* Resumen compartible */
+  .card-share {
+    background: linear-gradient(160deg, #1a2e1c 0%, #0f1f12 55%, #2b1030 100%);
+    border: 1px solid rgba(198,243,107,.35); border-radius: 22px; padding: 22px 20px;
+    position: relative; overflow: hidden;
+  }
+  .card-share::after { content: ""; position: absolute; width: 220px; height: 220px; right: -70px; top: -70px; border-radius: 50%; background: radial-gradient(circle, #c6f36b44, transparent 70%); }
+  .cs-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; position: relative; z-index: 1; }
+  .cs-head img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; background: #ffffff20; }
+  .cs-nombre { font-family: 'Spectral', serif; font-weight: 700; font-size: 1.25rem; }
+  .cs-sub { font-size: .75rem; opacity: .7; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+  .cs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: relative; z-index: 1; }
+  .cs-stat { background: rgba(255,255,255,.07); border-radius: 14px; padding: 12px; }
+  .cs-stat b { display: block; font-family: 'Poppins', sans-serif; font-size: 1.45rem; color: var(--lima); line-height: 1.1; }
+  .cs-stat span { font-size: .72rem; opacity: .8; font-weight: 600; }
+  .cs-stat.full { grid-column: 1 / -1; }
+  .cs-stat.full b { font-size: 1.05rem; color: var(--crema); font-family: 'Spectral', serif; }
+  .cs-foot { margin-top: 14px; font-size: .75rem; opacity: .7; display: flex; justify-content: space-between; position: relative; z-index: 1; }
+
+  .acciones { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 14px; border-radius: 100px; border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: .95rem; font-weight: 700; text-decoration: none;
+  }
+  .btn-lima { background: var(--lima); color: #0f1f12; }
+  .btn-wsp { background: #25d366; color: #fff; }
+  .btn-ghost { background: rgba(255,255,255,.1); color: var(--crema); }
+  .btn-google { background: #fff; color: #1a2e1c; }
+
+  /* Zonas de tap */
+  .tap { position: absolute; top: 60px; bottom: 0; z-index: 10; }
+  .tap.izq { left: 0; width: 30%; }
+  .tap.der { right: 0; width: 70%; }
+  .slide.activa.interactiva ~ .tap { pointer-events: none; }
+
+  .pista { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-size: .75rem; opacity: .55; z-index: 15; pointer-events: none; }
+  .cargando { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 14px; text-align: center; padding: 30px; }
+  .cargando .hoja { font-size: 3rem; animation: girar 1.6s ease-in-out infinite; }
+  @keyframes girar { 50% { transform: rotate(-18deg) scale(1.1); } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="cargando" id="cargando"><div class="hoja">🌿</div><div>Cultivando tu Wrapped...</div></div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://saejzjhxarlbdmrgjeuc.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhZWp6amh4YXJsYmRtcmdqZXVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzMjM1NTgsImV4cCI6MjA5Nzg5OTU1OH0.pG6hVqYmt2CSjxx5iHcz1Hm3DzNGScyP0P4SlP4Qxzo";
+const HEADERS = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` };
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "jjg_auth", storage: window.localStorage }
+});
+
+// Año del Wrapped: ?y=2026, o el año actual (en enero se muestra el año anterior)
+const ahoraLima = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Lima" }));
+const ANIO = parseInt(new URLSearchParams(location.search).get("y")) ||
+  (ahoraLima.getMonth() === 0 ? ahoraLima.getFullYear() - 1 : ahoraLima.getFullYear());
+// Límites del año en hora Perú (UTC-5)
+const DESDE = `${ANIO}-01-01T05:00:00Z`;
+const HASTA = `${ANIO + 1}-01-01T05:00:00Z`;
+const MESES = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Set","Oct","Nov","Dic"];
+const MESES_LARGO = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","setiembre","octubre","noviembre","diciembre"];
+const DURACION = 6500;
+
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const soles = n => "S/ " + (Math.round(n * 100) / 100).toLocaleString("es-PE", { maximumFractionDigits: 2 });
+const mesLima = iso => parseInt(new Date(iso).toLocaleString("en-US", { timeZone: "America/Lima", month: "numeric" })) - 1;
+const fechaLarga = iso => new Date(iso).toLocaleDateString("es-PE", { day: "numeric", month: "long", timeZone: "America/Lima" });
+
+function categoriaBase(c) {
+  const s = (c || "").toLowerCase();
+  if (s.includes("plant") || s.includes("aroid") || s.includes("hoya") || s.includes("anthur") || s.includes("philo")) return "Plantas";
+  if (s.includes("luz") || s.includes("luces") || s.includes("light") || s.includes("led")) return "Luces de Crecimiento";
+  if (s.includes("humid")) return "Humidificadores";
+  return "Otros";
+}
+const EMOJI_CAT = { "Plantas": "🪴", "Luces de Crecimiento": "💡", "Humidificadores": "💨", "Otros": "🧰" };
+
+let usuario = null, slides = [], idx = 0, timer = null, inicioSlide = 0, pausado = false, restante = DURACION;
+
+/* ---------- Datos ---------- */
+async function getJSON(url, extra = {}) {
+  const r = await fetch(url, { headers: { ...HEADERS, ...extra } });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+async function cargarDatos(email) {
+  const base = `${SUPABASE_URL}/rest/v1/reservas?email=eq.${encodeURIComponent(email)}` +
+    `&created_at=gte.${DESDE}&created_at=lt.${HASTA}&or=(estado.eq.pagado,estado.eq.enviado)` +
+    `&select=*&order=created_at.asc`;
+  const [reservas, perfil] = await Promise.all([
+    getJSON(base),
+    getJSON(`${SUPABASE_URL}/rest/v1/usuarios?email=eq.${encodeURIComponent(email)}&select=nickname,avatar_emoji,puntos`).catch(() => [])
+  ]);
+
+  // Fotos y categoría de los items
+  const ids = [...new Set(reservas.map(r => r.item_id).filter(Boolean))];
+  let itemsMap = {};
+  if (ids.length) {
+    try {
+      const its = await getJSON(`${SUPABASE_URL}/rest/v1/items?id=in.(${ids.join(",")})&select=id,nombre,categoria,imagenes,imagen,pack_size`);
+      its.forEach(i => itemsMap[i.id] = i);
+    } catch {}
+  }
+  return { reservas, perfil: perfil?.[0] || {}, itemsMap };
+}
+
+// Ranking y totales de la comunidad (si la consulta falla, esas slides se omiten)
+async function cargarComunidad() {
+  const filas = [];
+  const url = `${SUPABASE_URL}/rest/v1/reservas?created_at=gte.${DESDE}&created_at=lt.${HASTA}` +
+    `&or=(estado.eq.pagado,estado.eq.enviado)&select=email,cantidad,item_precio`;
+  for (let p = 0; p < 20; p++) {
+    const desde = p * 1000;
+    const lote = await getJSON(url, { Range: `${desde}-${desde + 999}`, "Range-Unit": "items" });
+    filas.push(...lote);
+    if (lote.length < 1000) break;
+  }
+  const porCliente = {};
+  let productos = 0;
+  filas.forEach(f => {
+    const e = (f.email || "").toLowerCase();
+    porCliente[e] = (porCliente[e] || 0) + (f.cantidad || 0) * (f.item_precio || 0);
+    productos += f.cantidad || 0;
+  });
+  return { porCliente, productos, clientes: Object.keys(porCliente).length };
+}
+
+function calcular({ reservas, perfil, itemsMap }, comunidad) {
+  const r = reservas.map(x => {
+    const it = itemsMap[x.item_id] || {};
+    return { ...x, cat: categoriaBase(x.item_categoria || it.categoria || x.item_nombre),
+      foto: it.imagenes?.[0] || it.imagen || "" };
+  });
+  const productos = r.reduce((a, x) => a + (x.cantidad || 0), 0);
+  const dias = new Set(r.map(x => new Date(x.created_at).toLocaleDateString("en-CA", { timeZone: "America/Lima" }))).size;
+  const distintos = new Set(r.map(x => x.item_id)).size;
+
+  const porCat = {};
+  r.forEach(x => porCat[x.cat] = (porCat[x.cat] || 0) + x.cantidad);
+  const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
+
+  const porMes = Array(12).fill(0);
+  r.forEach(x => porMes[mesLima(x.created_at)] += x.cantidad);
+  const mesTop = porMes.indexOf(Math.max(...porMes));
+
+  // Producto estrella: el más repetido; en empate, el de mayor precio
+  const porItem = {};
+  r.forEach(x => {
+    const k = x.item_id || x.item_nombre;
+    porItem[k] = porItem[k] || { nombre: x.item_nombre, foto: x.foto, cant: 0, precio: x.item_precio || 0 };
+    porItem[k].cant += x.cantidad;
+  });
+  const estrella = Object.values(porItem).sort((a, b) => b.cant - a.cant || b.precio - a.precio)[0];
+
+  const ahorroPuntos = r.reduce((a, x) => a + (x.descuento_canje || 0), 0);
+  const ahorroCupon = r.reduce((a, x) => a + (x.descuento_codigo || 0), 0);
+  const ahorroFlash = r.filter(x => x.flash_sale_slug && x.flash_precio_original > x.item_precio)
+    .reduce((a, x) => a + (x.flash_precio_original - x.item_precio) * x.cantidad, 0);
+  const ahorroEspecial = r.filter(x => !x.flash_sale_slug && x.precio_original_manual > x.item_precio)
+    .reduce((a, x) => a + (x.precio_original_manual - x.item_precio) * x.cantidad, 0);
+  const ahorro = ahorroPuntos + ahorroCupon + ahorroFlash + ahorroEspecial;
+  const flashCount = r.filter(x => x.flash_sale_slug).length;
+
+  let topPct = null;
+  if (comunidad && comunidad.clientes > 2) {
+    const montos = Object.values(comunidad.porCliente).sort((a, b) => b - a);
+    const mio = comunidad.porCliente[usuario.email.toLowerCase()] || 0;
+    const pos = montos.findIndex(m => m <= mio) + 1;
+    topPct = Math.max(1, Math.ceil(pos / montos.length * 100));
+  }
+
+  // Perfil de cultivador
+  const catTop = cats[0]?.[0];
+  const share = cats[0] ? cats[0][1] / productos : 0;
+  let arq;
+  if (productos <= 1) arq = { e: "🌱", t: "Brote prometedor", d: "Tu jungla recién empieza y ya tiene buen futuro." };
+  else if (cats.length >= 3 && share < 0.6) arq = { e: "🧭", t: "Explorador verde", d: "Plantas, tecnología y accesorios: tú armas el ecosistema completo." };
+  else if (catTop === "Plantas") arq = productos >= 6
+    ? { e: "🌿", t: "Coleccionista de jungla", d: "Tu casa ya parece invernadero, y no piensas parar." }
+    : { e: "🪴", t: "Padre/madre de plantas", d: "Cada hoja nueva es una celebración para ti." };
+  else if (catTop === "Luces de Crecimiento") arq = { e: "💡", t: "Tech grower", d: "Para ti el sol es opcional: tú controlas el espectro." };
+  else if (catTop === "Humidificadores") arq = { e: "💨", t: "Maestro de la humedad", d: "Tus plantas tropicales viven en su clima ideal gracias a ti." };
+  else arq = { e: "🧰", t: "Equipador pro", d: "Tienes la herramienta exacta para cada planta." };
+  if (flashCount >= 2) arq.extra = "⚡ Cazador de Flash Sales";
+
+  return { r, productos, dias, distintos, cats, porMes, mesTop, estrella, ahorro, flashCount,
+    topPct, arq, primera: r[0], puntos: perfil.puntos || 0,
+    nombre: perfil.nickname || (usuario.nombre || "").split(" ")[0] || "Jar Jar Lover",
+    avatar: perfil.avatar_emoji || usuario.avatar || "", comunidad };
+}
+
+/* ---------- Slides ---------- */
+function construirSlides(d) {
+  const s = [];
+  s.push({ bg: "bg-1", html: `
+    <div class="eyebrow anim">Jar Jar Green Wrapped</div>
+    <div class="titulo anim">${esc(d.nombre)}, este fue<br>tu <em>${ANIO} verde</em> 🌿</div>
+    <div class="texto anim">Repasemos todo lo que creció contigo este año.</div>
+    <div class="chico anim">Toca la derecha para avanzar →</div>` });
+
+  s.push({ bg: "bg-2", html: `
+    <div class="eyebrow anim">Tu jungla creció</div>
+    <div class="numero anim" data-contar="${d.productos}">0</div>
+    <div class="titulo anim">${d.productos === 1 ? "producto llegó" : "productos llegaron"} a tu casa</div>
+    <div class="texto anim">${d.distintos} ${d.distintos === 1 ? "producto distinto" : "productos distintos"} en ${d.dias} ${d.dias === 1 ? "día" : "días"} de compras.</div>` });
+
+  if (d.primera) s.push({ bg: "bg-4", html: `
+    <div class="eyebrow anim">Así empezó todo</div>
+    <div class="titulo anim">El ${fechaLarga(d.primera.created_at)} reservaste tu primer producto del año</div>
+    ${d.primera.foto ? `<img class="foto-item anim" src="${esc(d.primera.foto)}" alt="">` : ""}
+    <div class="nombre-item anim">${esc(d.primera.item_nombre)}</div>` });
+
+  if (d.cats.length) {
+    const max = d.cats[0][1];
+    s.push({ bg: "bg-3", html: `
+      <div class="eyebrow anim">Tu categoría favorita</div>
+      <div class="titulo anim">${EMOJI_CAT[d.cats[0][0]]} <em>${d.cats[0][0]}</em></div>
+      <div class="barras anim">${d.cats.map(([c, n]) => `
+        <div class="barra-fila"><div class="lbl"><span>${EMOJI_CAT[c]} ${c}</span><span>${n}</span></div>
+        <div class="barra-track"><div class="barra-fill" data-w="${Math.round(n / max * 100)}"></div></div></div>`).join("")}
+      </div>` });
+  }
+
+  if (d.estrella && d.estrella.cant > 1) s.push({ bg: "bg-7", html: `
+    <div class="eyebrow anim">Tu repetido del año</div>
+    <div class="titulo anim">No pudiste resistirte</div>
+    ${d.estrella.foto ? `<img class="foto-item anim" src="${esc(d.estrella.foto)}" alt="">` : ""}
+    <div class="nombre-item anim">${esc(d.estrella.nombre)}</div>
+    <div class="texto anim">Lo reservaste <b>${d.estrella.cant} veces</b>.</div>` });
+
+  const maxMes = Math.max(...d.porMes);
+  if (maxMes > 0) s.push({ bg: "bg-5", html: `
+    <div class="eyebrow anim">Tu mes más verde</div>
+    <div class="titulo anim"><em>${MESES_LARGO[d.mesTop][0].toUpperCase() + MESES_LARGO[d.mesTop].slice(1)}</em> fue tu temporada de cosecha</div>
+    <div class="meses anim">${d.porMes.map((n, i) => `
+      <div class="mes ${i === d.mesTop ? "top" : ""}"><div class="col" data-h="${Math.max(n ? 6 : 2, Math.round(n / maxMes * 100))}"></div><small>${MESES[i][0]}</small></div>`).join("")}
+    </div>` });
+
+  if (d.ahorro >= 1 || d.puntos > 0) s.push({ bg: "bg-6", html: `
+    <div class="eyebrow anim">Comprar con cabeza</div>
+    ${d.ahorro >= 1 ? `<div class="titulo anim">Te ahorraste</div><div class="numero mediano anim">${soles(d.ahorro)}</div>` :
+      `<div class="titulo anim">Tienes guardados</div><div class="numero mediano anim">${d.puntos} pts</div>`}
+    <div class="chips anim">
+      ${d.puntos > 0 ? `<span class="chip">🌱 ${d.puntos} JarJar Puntos disponibles</span>` : ""}
+      ${d.flashCount ? `<span class="chip">⚡ ${d.flashCount} en Flash Sales</span>` : ""}
+    </div>` });
+
+  if (d.topPct && d.topPct <= 50) s.push({ bg: "bg-1", html: `
+    <div class="eyebrow anim">Entre todos los clientes web</div>
+    <div class="titulo anim">Estás en el</div>
+    <div class="numero anim">Top ${d.topPct}%</div>
+    <div class="texto anim">de la comunidad Jar Jar Green en ${ANIO}. ¡Gracias por cultivar con nosotros! 💚</div>` });
+
+  if (d.comunidad && d.comunidad.productos > 0) s.push({ bg: "bg-4", html: `
+    <div class="eyebrow anim">Juntos sumamos</div>
+    <div class="numero mediano anim" data-contar="${d.comunidad.productos}">0</div>
+    <div class="titulo anim">productos entregados a <em>${d.comunidad.clientes} jungleros</em> en ${ANIO}</div>
+    <div class="texto anim">Y tú fuiste parte de eso 🌿</div>` });
+
+  s.push({ bg: "bg-7", html: `
+    <div class="eyebrow anim">Tu perfil de cultivador</div>
+    <div class="arquetipo-emoji anim">${d.arq.e}</div>
+    <div class="titulo anim"><em>${d.arq.t}</em></div>
+    <div class="texto anim">${d.arq.d}</div>
+    ${d.arq.extra ? `<div class="chips anim"><span class="chip">${d.arq.extra}</span></div>` : ""}` });
+
+  s.push({ bg: "bg-1", interactiva: true, html: resumenHTML(d) });
+  return s;
+}
+
+function resumenHTML(d) {
+  const avatarSrc = d.avatar && !/^https?:/.test(d.avatar) ? "/" + d.avatar.replace(/^\//, "") : d.avatar;
+  return `
+    <div class="card-share anim" id="cardShare">
+      <div class="cs-head">
+        ${avatarSrc ? `<img src="${esc(avatarSrc)}" alt="" crossorigin="anonymous">` : `<div style="font-size:2.4rem">🌿</div>`}
+        <div><div class="cs-sub">Wrapped ${ANIO}</div><div class="cs-nombre">${esc(d.nombre)}</div></div>
+      </div>
+      <div class="cs-grid">
+        <div class="cs-stat"><b>${d.productos}</b><span>productos</span></div>
+        <div class="cs-stat"><b>${d.cats[0] ? EMOJI_CAT[d.cats[0][0]] : "🌿"}</b><span>${d.cats[0] ? d.cats[0][0] : "—"}</span></div>
+        <div class="cs-stat"><b>${MESES[d.mesTop]}</b><span>mes más verde</span></div>
+        <div class="cs-stat"><b>${d.topPct && d.topPct <= 50 ? "Top " + d.topPct + "%" : d.dias}</b><span>${d.topPct && d.topPct <= 50 ? "de clientes" : "días de compra"}</span></div>
+        <div class="cs-stat full"><b>${d.arq.e} ${d.arq.t}</b><span>perfil de cultivador</span></div>
+      </div>
+      <div class="cs-foot"><span>jarjargreen.com/wrapped</span><span>🌿 Jar Jar Green</span></div>
+    </div>
+    <div class="acciones anim">
+      <button class="btn btn-lima" onclick="compartirImagen()">📸 Compartir mi Wrapped</button>
+      <a class="btn btn-wsp" id="btnWsp" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+      <button class="btn btn-ghost" onclick="irA(0)">↺ Ver de nuevo</button>
+      <a class="btn btn-ghost" href="/">Volver a la tienda</a>
+    </div>`;
+}
+
+/* ---------- Navegación ---------- */
+function montar(lista) {
+  slides = lista;
+  const stage = document.getElementById("stage");
+  stage.innerHTML = `
+    <div class="progreso">${lista.map(() => "<div><span></span></div>").join("")}</div>
+    <div class="topbar"><span>🌿 Wrapped ${ANIO}</span><a href="/" aria-label="Cerrar">✕</a></div>
+    ${lista.map((s, i) => `<section class="slide ${s.bg} ${s.interactiva ? "interactiva" : ""}" data-i="${i}">${s.html}</section>`).join("")}
+    <div class="tap izq" data-dir="-1"></div>
+    <div class="tap der" data-dir="1"></div>
+    <div class="pista" id="pista">Mantén presionado para pausar</div>`;
+
+  // Tap corto = avanzar/retroceder · mantener presionado = pausa
+  let t0 = 0;
+  stage.querySelectorAll(".tap").forEach(el => {
+    el.addEventListener("pointerdown", () => { t0 = Date.now(); pausar(); });
+    el.addEventListener("pointerup", () => {
+      if (!pausado) return;
+      pausado = false;
+      if (Date.now() - t0 < 250) irA(idx + parseInt(el.dataset.dir)); else programar();
+    });
+    el.addEventListener("pointerleave", () => { if (pausado) { pausado = false; programar(); } });
+  });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pausar(); else if (pausado) { pausado = false; programar(); } });
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight" || e.key === " ") irA(idx + 1);
+    if (e.key === "ArrowLeft") irA(idx - 1);
+  });
+  const wsp = document.getElementById("btnWsp");
+  if (wsp) wsp.href = "https://wa.me/?text=" + encodeURIComponent(textoCompartir());
+  irA(0);
+}
+
+function irA(n) {
+  if (n < 0) n = 0;
+  if (n >= slides.length) return;
+  idx = n;
+  document.querySelectorAll(".slide").forEach((el, i) => el.classList.toggle("activa", i === n));
+  document.querySelectorAll(".progreso div span").forEach((b, i) => {
+    b.style.transition = "none";
+    b.style.width = i < n ? "100%" : "0";
+  });
+  const activa = document.querySelector(`.slide[data-i="${n}"]`);
+  // Animaciones de datos
+  activa.querySelectorAll(".barra-fill").forEach(b => { b.style.width = "0"; requestAnimationFrame(() => requestAnimationFrame(() => b.style.width = b.dataset.w + "%")); });
+  activa.querySelectorAll(".mes .col").forEach(b => { b.style.height = "0"; requestAnimationFrame(() => requestAnimationFrame(() => b.style.height = b.dataset.h + "%")); });
+  activa.querySelectorAll("[data-contar]").forEach(contar);
+  document.getElementById("stage").classList.toggle("claro", ["bg-2", "bg-6"].includes(slides[n].bg));
+  document.getElementById("pista").style.display = slides[n].interactiva ? "none" : "";
+  restante = DURACION;
+  programar();
+}
+
+function pausar() {
+  if (pausado || !slides[idx] || slides[idx].interactiva) return;
+  pausado = true;
+  clearTimeout(timer);
+  restante = Math.max(0, restante - (Date.now() - inicioSlide));
+  const barra = document.querySelectorAll(".progreso div span")[idx];
+  barra.style.transition = "none";
+  barra.style.width = ((1 - restante / DURACION) * 100) + "%";
+}
+
+function programar() {
+  clearTimeout(timer);
+  const barra = document.querySelectorAll(".progreso div span")[idx];
+  if (slides[idx].interactiva) { barra.style.width = "100%"; return; }
+  inicioSlide = Date.now();
+  const hecho = 1 - restante / DURACION;
+  barra.style.transition = "none";
+  barra.style.width = (hecho * 100) + "%";
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    barra.style.transition = `width ${restante}ms linear`;
+    barra.style.width = "100%";
+  }));
+  timer = setTimeout(() => irA(idx + 1), restante);
+}
+
+function contar(el) {
+  const fin = parseInt(el.dataset.contar) || 0, t0 = performance.now(), dur = 1200;
+  const paso = t => {
+    const p = Math.min(1, (t - t0) / dur);
+    el.textContent = Math.round(fin * (1 - Math.pow(1 - p, 3))).toLocaleString("es-PE");
+    if (p < 1) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
+}
+
+/* ---------- Compartir ---------- */
+let datos = null;
+function textoCompartir() {
+  if (!datos) return "";
+  return `🌿 Mi Jar Jar Green Wrapped ${ANIO}\n` +
+    `• ${datos.productos} productos llegaron a mi jungla\n` +
+    (datos.cats[0] ? `• Categoría favorita: ${datos.cats[0][0]}\n` : "") +
+    `• Mes más verde: ${MESES_LARGO[datos.mesTop]}\n` +
+    `• Perfil: ${datos.arq.e} ${datos.arq.t}\n\n` +
+    `Descubre el tuyo 👉 https://jarjargreen.com/wrapped`;
+}
+
+async function compartirImagen() {
+  const card = document.getElementById("cardShare");
+  if (!window.html2canvas) { location.href = document.getElementById("btnWsp").href; return; }
+  try {
+    const canvas = await html2canvas(card, { backgroundColor: "#0f1f12", scale: 3, useCORS: true });
+    const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+    const file = new File([blob], `jarjargreen-wrapped-${ANIO}.png`, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], text: textoCompartir() });
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+  } catch (e) {
+    if (e?.name !== "AbortError") location.href = document.getElementById("btnWsp").href;
+  }
+}
+
+/* ---------- Pantallas especiales ---------- */
+function pantallaLogin() {
+  montar([{ bg: "bg-1", interactiva: true, html: `
+    <div class="eyebrow anim">Jar Jar Green Wrapped ${ANIO}</div>
+    <div class="titulo anim">Tu año <em>verde</em>,<br>en un solo lugar 🌿</div>
+    <div class="texto anim">Tus productos, tu categoría favorita, tu mes más activo y tu perfil de cultivador.</div>
+    <div class="acciones anim">
+      <button class="btn btn-google" onclick="loginGoogle()">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        Ver mi Wrapped con Google
+      </button>
+      <div class="chico" style="text-align:center">Usa la misma cuenta con la que reservas en la tienda.</div>
+    </div>` }]);
+}
+
+function pantallaSinCompras() {
+  montar([{ bg: "bg-4", interactiva: true, html: `
+    <div class="eyebrow anim">Wrapped ${ANIO}</div>
+    <div class="arquetipo-emoji anim">🌱</div>
+    <div class="titulo anim">${esc((usuario.nombre || "").split(" ")[0] || "Hola")}, tu jungla <em>aún no germina</em> en ${ANIO}</div>
+    <div class="texto anim">Cuando tengas reservas pagadas aparecerán aquí. ¿Arrancamos?</div>
+    <div class="acciones anim">
+      <a class="btn btn-lima" href="/">Ver la tienda</a>
+      <button class="btn btn-ghost" onclick="cambiarCuenta()">Usar otra cuenta</button>
+    </div>` }]);
+}
+
+function pantallaError() {
+  document.getElementById("stage").innerHTML = `<div class="cargando"><div class="hoja">🥀</div><div>No pudimos cargar tu Wrapped.<br>Intenta de nuevo en un momento.</div><button class="btn btn-ghost" style="max-width:220px" onclick="location.reload()">Reintentar</button></div>`;
+}
+
+async function loginGoogle() {
+  await sbClient.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname + location.search } });
+}
+async function cambiarCuenta() { await sbClient.auth.signOut({ scope: "local" }); location.reload(); }
+
+/* ---------- Init ---------- */
+async function init() {
+  const { data: { session } } = await sbClient.auth.getSession();
+  if (!session?.user) return pantallaLogin();
+  usuario = {
+    email: session.user.email,
+    nombre: session.user.user_metadata?.full_name || session.user.email,
+    avatar: session.user.user_metadata?.avatar_url || ""
+  };
+  try {
+    const [base, comunidad] = await Promise.all([cargarDatos(usuario.email), cargarComunidad().catch(() => null)]);
+    if (!base.reservas.length) return pantallaSinCompras();
+    datos = calcular(base, comunidad);
+    montar(construirSlides(datos));
+  } catch (e) {
+    console.error(e);
+    pantallaError();
+  }
+}
+init();
+</script>
+</body>
+</html>

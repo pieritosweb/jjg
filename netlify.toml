@@ -58,3 +58,9 @@
   status = 200
   force = true
   
+
+[[redirects]]
+  from = "/wrapped"
+  to = "/wrapped.html"
+  status = 200
+  force = true
