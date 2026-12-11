@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
-<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0f1f12;
@@ -143,7 +143,54 @@
   .cs-stat.full b { font-size: 1.05rem; color: var(--crema); font-family: 'Spectral', serif; }
   .cs-foot { margin-top: 14px; font-size: .75rem; opacity: .7; display: flex; justify-content: space-between; position: relative; z-index: 1; }
 
+  .slide.interactiva { justify-content: flex-start; overflow-y: auto; padding-top: 70px; }
+  .selector { display: flex; gap: 6px; background: rgba(255,255,255,.08); border-radius: 100px; padding: 4px; margin-bottom: 14px; }
+  .selector button { flex: 1; border: none; background: none; color: var(--crema); font: 700 .82rem 'DM Sans', sans-serif; padding: 9px 6px; border-radius: 100px; cursor: pointer; opacity: .75; }
+  .selector button.on { background: var(--lima); color: #0f1f12; opacity: 1; }
+  .tarjeta { display: none; } .tarjeta.on { display: block; }
+
+  /* Boleta */
+  .boleta { background: #fbfaf3; color: #1d2a1e; border-radius: 6px; padding: 22px 20px 18px; font-family: 'IBM Plex Mono', monospace; font-size: .82rem; line-height: 1.55; position: relative; }
+  .boleta::before, .boleta::after { content: ""; position: absolute; left: 0; right: 0; height: 10px; background: radial-gradient(circle at 6px 0, transparent 6px, #fbfaf3 6.5px) 0 0 / 12px 10px repeat-x; }
+  .boleta::before { top: -9px; transform: scaleY(-1); } .boleta::after { bottom: -9px; }
+  .bo-c { text-align: center; } .bo-t { font-weight: 600; font-size: 1rem; letter-spacing: .06em; }
+  .bo-sep { border-top: 1.5px dashed #1d2a1e66; margin: 10px 0; }
+  .bo-f { display: flex; justify-content: space-between; gap: 10px; } .bo-f span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bo-total { font-weight: 600; font-size: .95rem; }
+  .bo-barras { display: flex; justify-content: center; gap: 2px; height: 34px; margin: 12px 0 6px; }
+  .bo-barras i { display: block; background: #1d2a1e; }
+
+  /* Carnet */
+  .carnet { background: linear-gradient(135deg, #c6f36b 0%, #8fd16a 45%, #2a7a3b 100%); color: #0f1f12; border-radius: 18px; padding: 18px; position: relative; overflow: hidden; }
+  .carnet::after { content: "🌿"; position: absolute; right: -14px; bottom: -22px; font-size: 7rem; opacity: .18; transform: rotate(-18deg); }
+  .ca-top { display: flex; justify-content: space-between; align-items: center; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .ca-chip { width: 34px; height: 26px; border-radius: 6px; background: linear-gradient(135deg, #f5e7a1, #c9a94a); }
+  .ca-mid { display: flex; gap: 14px; align-items: center; margin: 14px 0 12px; position: relative; z-index: 1; }
+  .ca-foto { width: 74px; height: 74px; border-radius: 14px; background: #0f1f1222; display: flex; align-items: center; justify-content: center; font-size: 2.6rem; overflow: hidden; flex-shrink: 0; }
+  .ca-foto img { width: 100%; height: 100%; object-fit: cover; }
+  .ca-nombre { font-family: 'Spectral', serif; font-weight: 700; font-size: 1.4rem; line-height: 1.1; }
+  .ca-perfil { font-size: .85rem; font-weight: 700; margin-top: 3px; }
+  .ca-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: .78rem; position: relative; z-index: 1; }
+  .ca-datos small { display: block; font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; opacity: .65; }
+  .ca-datos b { font-weight: 700; }
+  .ca-nivel { margin-top: 12px; position: relative; z-index: 1; }
+  .ca-barra { height: 8px; border-radius: 8px; background: #0f1f1226; overflow: hidden; margin-top: 4px; }
+  .ca-barra span { display: block; height: 100%; background: #0f1f12; border-radius: 8px; }
+
+  /* Top 5 */
+  .top5 { background: linear-gradient(160deg, #2b1030 0%, #0f1f12 70%); border: 1px solid rgba(212,96,154,.45); border-radius: 22px; padding: 20px; }
+  .t5-head { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; opacity: .75; }
+  .t5-tit { font-family: 'Spectral', serif; font-size: 1.5rem; font-weight: 700; margin: 2px 0 14px; }
+  .t5-fila { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .t5-num { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.6rem; color: var(--lima); width: 26px; text-align: center; }
+  .t5-fila:first-of-type .t5-num { color: #f0b9d6; }
+  .t5-nom { flex: 1; font-weight: 700; font-size: .95rem; line-height: 1.25; }
+  .t5-nom small { display: block; font-weight: 500; font-size: .74rem; opacity: .65; }
+  .t5-x { font-family: 'Poppins', sans-serif; font-weight: 700; font-size: .85rem; opacity: .8; }
+  .t5-foot { display: flex; justify-content: space-between; margin-top: 12px; font-size: .75rem; opacity: .7; }
+
   .acciones { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+  .acciones .fila-btn { display: flex; gap: 10px; }
   .btn {
     display: flex; align-items: center; justify-content: center; gap: 8px;
     width: 100%; padding: 14px; border-radius: 100px; border: none; cursor: pointer;
@@ -217,9 +264,10 @@ async function cargarDatos(email) {
   const base = `${SUPABASE_URL}/rest/v1/reservas?email=eq.${encodeURIComponent(email)}` +
     `&created_at=gte.${DESDE}&created_at=lt.${HASTA}&or=(estado.eq.pagado,estado.eq.enviado)` +
     `&select=*&order=created_at.asc`;
-  const [reservas, perfil] = await Promise.all([
+  const [reservas, perfil, primeraHist] = await Promise.all([
     getJSON(base),
-    getJSON(`${SUPABASE_URL}/rest/v1/usuarios?email=eq.${encodeURIComponent(email)}&select=nickname,avatar_emoji,puntos`).catch(() => [])
+    getJSON(`${SUPABASE_URL}/rest/v1/usuarios?email=eq.${encodeURIComponent(email)}&select=nickname,avatar_emoji,puntos`).catch(() => []),
+    getJSON(`${SUPABASE_URL}/rest/v1/reservas?email=eq.${encodeURIComponent(email)}&or=(estado.eq.pagado,estado.eq.enviado)&select=created_at&order=created_at.asc&limit=1`).catch(() => [])
   ]);
 
   // Fotos y categoría de los items
@@ -231,7 +279,7 @@ async function cargarDatos(email) {
       its.forEach(i => itemsMap[i.id] = i);
     } catch {}
   }
-  return { reservas, perfil: perfil?.[0] || {}, itemsMap };
+  return { reservas, perfil: perfil?.[0] || {}, itemsMap, socioDesde: primeraHist?.[0]?.created_at || reservas[0]?.created_at };
 }
 
 // Ranking y totales de la comunidad (si la consulta falla, esas slides se omiten)
@@ -255,7 +303,7 @@ async function cargarComunidad() {
   return { porCliente, productos, clientes: Object.keys(porCliente).length };
 }
 
-function calcular({ reservas, perfil, itemsMap }, comunidad) {
+function calcular({ reservas, perfil, itemsMap, socioDesde }, comunidad) {
   const r = reservas.map(x => {
     const it = itemsMap[x.item_id] || {};
     return { ...x, cat: categoriaBase(x.item_categoria || it.categoria || x.item_nombre),
@@ -280,7 +328,9 @@ function calcular({ reservas, perfil, itemsMap }, comunidad) {
     porItem[k] = porItem[k] || { nombre: x.item_nombre, foto: x.foto, cant: 0, precio: x.item_precio || 0 };
     porItem[k].cant += x.cantidad;
   });
-  const estrella = Object.values(porItem).sort((a, b) => b.cant - a.cant || b.precio - a.precio)[0];
+  const ranking = Object.values(porItem).sort((a, b) => b.cant - a.cant || b.precio - a.precio);
+  const estrella = ranking[0];
+  ranking.forEach(x => x.cat = (r.find(y => y.item_nombre === x.nombre) || {}).cat);
 
   const ahorroPuntos = r.reduce((a, x) => a + (x.descuento_canje || 0), 0);
   const ahorroCupon = r.reduce((a, x) => a + (x.descuento_codigo || 0), 0);
@@ -325,7 +375,7 @@ function calcular({ reservas, perfil, itemsMap }, comunidad) {
   return { r, productos, dias, distintos, cats, porMes, mesTop, estrella, ahorro, flashCount,
     ahorroPuntos, ahorroCupon, ahorroFlash, ahorroEspecial, especialCount, cuponCount, canjeCount,
     puntosCanjeados, gastado, puntosGanados,
-    topPct, arq, primera: r[0], puntos: perfil.puntos || 0,
+    topPct, arq, ranking, socioDesde, primera: r[0], puntos: perfil.puntos || 0,
     nombre: perfil.nickname || (usuario.nombre || "").split(" ")[0] || "Jar Jar Lover",
     avatar: perfil.avatar_emoji || usuario.avatar || "", comunidad };
 }
@@ -428,29 +478,97 @@ function construirSlides(d) {
   return s;
 }
 
+function nivelCultivador(n) {
+  const niveles = [[1, "Brote"], [3, "Jardinero"], [6, "Cultivador"], [11, "Guardián de la jungla"], [21, "Leyenda Jar Jar"]];
+  let k = 0; niveles.forEach((x, i) => { if (n >= x[0]) k = i; });
+  const sig = niveles[k + 1];
+  const prog = sig ? Math.round((n - niveles[k][0]) / (sig[0] - niveles[k][0]) * 100) : 100;
+  return { num: k + 1, nombre: niveles[k][1], prog, faltan: sig ? sig[0] - n : 0, sig: sig?.[1] };
+}
+
 function resumenHTML(d) {
   const avatarSrc = d.avatar && !/^https?:/.test(d.avatar) ? "/" + d.avatar.replace(/^\//, "") : d.avatar;
+  const nv = nivelCultivador(d.productos);
+  const fechaCorta = iso => new Date(iso).toLocaleDateString("es-PE", { month: "short", year: "numeric", timeZone: "America/Lima" }).replace(".", "");
+  const hoy = new Date().toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Lima" });
+  const lineas = d.ranking.slice(0, 6);
+  const resto = d.ranking.length - lineas.length;
+  const barras = Array.from({ length: 34 }, (_, i) => `<i style="width:${[1, 2, 3, 1, 2][(i * 7 + d.productos) % 5]}px"></i>`).join("");
+
+  const boleta = `
+    <div class="boleta">
+      <div class="bo-c bo-t">JAR JAR GREEN</div>
+      <div class="bo-c">Boleta verde ${ANIO} · N.º ${String(d.productos * 37 + d.dias).padStart(6, "0")}</div>
+      <div class="bo-c">Cliente: ${esc(d.nombre)}</div>
+      <div class="bo-sep"></div>
+      ${lineas.map(x => `<div class="bo-f"><span>${esc(x.nombre)}</span><span>x${x.cant}</span></div>`).join("")}
+      ${resto > 0 ? `<div class="bo-f"><span>+ ${resto} ${resto === 1 ? "producto más" : "productos más"}</span><span></span></div>` : ""}
+      <div class="bo-sep"></div>
+      <div class="bo-f"><span>Pedidos</span><span>${d.dias}</span></div>
+      ${d.ahorro >= 1 ? `<div class="bo-f"><span>Ahorro</span><span>-${soles(d.ahorro)}</span></div>` : ""}
+      ${d.puntos > 0 ? `<div class="bo-f"><span>JarJar Puntos</span><span>${d.puntos}</span></div>` : ""}
+      <div class="bo-f bo-total"><span>TOTAL PRODUCTOS</span><span>${d.productos}</span></div>
+      <div class="bo-f"><span>Hojas felices</span><span>∞</span></div>
+      <div class="bo-barras">${barras}</div>
+      <div class="bo-c">${hoy} · jarjargreen.com/wrapped</div>
+      <div class="bo-c">¡Gracias por cultivar con nosotros!</div>
+    </div>`;
+
+  const carnet = `
+    <div class="carnet">
+      <div class="ca-top"><span>Carnet de cultivador ${ANIO}</span><span class="ca-chip"></span></div>
+      <div class="ca-mid">
+        <div class="ca-foto">${avatarSrc ? `<img src="${esc(avatarSrc)}" alt="" crossorigin="anonymous">` : d.arq.e}</div>
+        <div><div class="ca-nombre">${esc(d.nombre)}</div><div class="ca-perfil">${d.arq.e} ${d.arq.t}</div></div>
+      </div>
+      <div class="ca-datos">
+        <div><small>Favorito del año</small><b>${esc(d.estrella?.nombre || "—")}</b></div>
+        <div><small>Categoría</small><b>${d.cats[0] ? EMOJI_CAT[d.cats[0][0]] + " " + d.cats[0][0] : "—"}</b></div>
+        <div><small>Jar Jar desde</small><b>${d.socioDesde ? fechaCorta(d.socioDesde) : ANIO}</b></div>
+        <div><small>Válido hasta</small><b>dic ${ANIO + 1}</b></div>
+      </div>
+      <div class="ca-nivel">
+        <div style="display:flex;justify-content:space-between;font-size:.78rem;font-weight:700"><span>Nivel ${nv.num} · ${nv.nombre}</span><span>${d.productos} productos</span></div>
+        <div class="ca-barra"><span style="width:${nv.prog}%"></span></div>
+        <div style="font-size:.7rem;font-weight:600;opacity:.75;margin-top:4px">${nv.sig ? `Te faltan ${nv.faltan} para ${nv.sig}` : "Nivel máximo alcanzado 🏆"}</div>
+      </div>
+    </div>`;
+
+  const top5 = `
+    <div class="top5">
+      <div class="t5-head">Wrapped ${ANIO} · ${esc(d.nombre)}</div>
+      <div class="t5-tit">Tu Top ${Math.min(5, d.ranking.length)} del año</div>
+      ${d.ranking.slice(0, 5).map((x, i) => `
+        <div class="t5-fila"><span class="t5-num">${i + 1}</span>
+          <span class="t5-nom">${esc(x.nombre)}<small>${x.cat ? EMOJI_CAT[x.cat] + " " + x.cat : ""}</small></span>
+          <span class="t5-x">x${x.cant}</span></div>`).join("")}
+      <div class="t5-foot"><span>${d.productos} productos · mes top: ${MESES_LARGO[d.mesTop]}</span><span>🌿 JJG</span></div>
+    </div>`;
+
   return `
-    <div class="card-share anim" id="cardShare">
-      <div class="cs-head">
-        ${avatarSrc ? `<img src="${esc(avatarSrc)}" alt="" crossorigin="anonymous">` : `<div style="font-size:2.4rem">🌿</div>`}
-        <div><div class="cs-sub">Wrapped ${ANIO}</div><div class="cs-nombre">${esc(d.nombre)}</div></div>
-      </div>
-      <div class="cs-grid">
-        <div class="cs-stat"><b>${d.productos}</b><span>productos</span></div>
-        <div class="cs-stat"><b>${d.cats[0] ? EMOJI_CAT[d.cats[0][0]] : "🌿"}</b><span>${d.cats[0] ? d.cats[0][0] : "—"}</span></div>
-        <div class="cs-stat"><b>${MESES[d.mesTop]}</b><span>mes más verde</span></div>
-        <div class="cs-stat"><b>${d.topPct && d.topPct <= 50 ? "Top " + d.topPct + "%" : d.dias}</b><span>${d.topPct && d.topPct <= 50 ? "de clientes" : "días de compra"}</span></div>
-        <div class="cs-stat full"><b>${d.arq.e} ${d.arq.t}</b><span>perfil de cultivador</span></div>
-      </div>
-      <div class="cs-foot"><span>jarjargreen.com/wrapped</span><span>🌿 Jar Jar Green</span></div>
+    <div class="selector anim" role="tablist">
+      <button class="on" onclick="elegirTarjeta(0, this)">🧾 Boleta</button>
+      <button onclick="elegirTarjeta(1, this)">🪪 Carnet</button>
+      <button onclick="elegirTarjeta(2, this)">🏆 Top 5</button>
+    </div>
+    <div class="anim">
+      <div class="tarjeta on" data-t="0">${boleta}</div>
+      <div class="tarjeta" data-t="1">${carnet}</div>
+      <div class="tarjeta" data-t="2">${top5}</div>
     </div>
     <div class="acciones anim">
-      <button class="btn btn-lima" onclick="compartirImagen()">📸 Compartir mi Wrapped</button>
+      <button class="btn btn-lima" onclick="compartirImagen()">📸 Compartir esta tarjeta</button>
       <a class="btn btn-wsp" id="btnWsp" target="_blank" rel="noopener">Enviar por WhatsApp</a>
-      <button class="btn btn-ghost" onclick="irA(0)">↺ Ver de nuevo</button>
-      <a class="btn btn-ghost" href="/">Volver a la tienda</a>
+      <div class="fila-btn">
+        <button class="btn btn-ghost" onclick="irA(0)">↺ Ver de nuevo</button>
+        <a class="btn btn-ghost" href="/">Ir a la tienda</a>
+      </div>
     </div>`;
+}
+
+function elegirTarjeta(n, btn) {
+  document.querySelectorAll(".selector button").forEach(b => b.classList.toggle("on", b === btn));
+  document.querySelectorAll(".tarjeta").forEach(t => t.classList.toggle("on", t.dataset.t == n));
 }
 
 /* ---------- Navegación ---------- */
@@ -565,10 +683,10 @@ function textoCompartir() {
 }
 
 async function compartirImagen() {
-  const card = document.getElementById("cardShare");
+  const card = document.querySelector(".tarjeta.on").firstElementChild;
   if (!window.html2canvas) { location.href = document.getElementById("btnWsp").href; return; }
   try {
-    const canvas = await html2canvas(card, { backgroundColor: "#0f1f12", scale: 3, useCORS: true });
+    const canvas = await html2canvas(card, { backgroundColor: null, scale: 3, useCORS: true });
     const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
     const file = new File([blob], `jarjargreen-wrapped-${ANIO}.png`, { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
