@@ -573,6 +573,9 @@
   /* Color del descuento por CUPÓN (admin). Para cambiarlo, edita esta línea. */
   :root { --cupon-color: #c2185b; }
 </style>
+<!-- Banderas en selects de país: Windows no trae emojis de banderas; se carga Twemoji solo si hace falta -->
+<style>#nrPaisWsp, #nrPaisWsp option { font-family: "Twemoji Country Flags", Arial, Helvetica, sans-serif; }</style>
+<script>(function(){var r='"Twemoji Mozilla","Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol","Noto Color Emoji",sans-serif';function c(){var o=document.createElement("canvas");o.width=o.height=1;var t=o.getContext("2d",{willReadFrequently:true});t.textBaseline="top";t.font="100px "+r;t.scale(.01,.01);return t}function p(t,s,f){t.clearRect(0,0,100,100);t.fillStyle=f;t.fillText(s,0,0);return t.getImageData(0,0,1,1).data.join(",")}function ok(s){var t=c(),a=p(t,s,"#fff"),b=p(t,s,"#000");return b===a&&b.indexOf("0,0,0,")!==0}try{if(ok("\uD83D\uDE0A")&&!ok("\uD83C\uDDE8\uD83C\uDDED")){var e=document.createElement("style");e.textContent='@font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E0063,U+E0065,U+E0067,U+E006C,U+E006E,U+E0073-E0074,U+E0077,U+E007F;src:url("/fonts/TwemojiCountryFlags.woff2") format("woff2");font-display:swap}';document.head.appendChild(e)}}catch(x){}})();</script>
 </head>
 <body>
 <div id="adminLoginOverlay" style="position:fixed;inset:0;z-index:99999;background:#182b1a;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;font-family:'DM Sans',sans-serif">
