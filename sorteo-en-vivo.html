@@ -371,7 +371,8 @@ function resetEstiloEstado(){
 let lbSorteoUrls = [];
 let lbSorteoIdx = 0;
 function abrirLightboxSorteo(thumb){
-  const thumbs = Array.from(document.querySelectorAll('#premiosListaVivo .sorteo-thumb'));
+  const fila = thumb.closest('.sorteo-thumbs') || document;
+  const thumbs = Array.from(fila.querySelectorAll('.sorteo-thumb'));
   lbSorteoUrls = thumbs.map(t => t.src);
   lbSorteoIdx = Math.max(0, thumbs.indexOf(thumb));
   if (!lbSorteoUrls.length) lbSorteoUrls = [thumb.src];
