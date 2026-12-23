@@ -49,7 +49,20 @@
     z-index: 10000; align-items: center; justify-content: center; cursor: zoom-out;
   }
   #lightboxSorteoVivo.active { display: flex; }
-  #lightboxImgSorteo { max-width: 92vw; max-height: 92vh; border-radius: 10px; }
+  #lightboxImgSorteo { max-width: 92vw; max-height: 92vh; border-radius: 10px; touch-action: pan-y; user-select: none; -webkit-user-drag: none; }
+  .lb-sorteo-nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer;
+    background: rgba(255,255,255,0.18); color: #fff; font-size: 1.6rem; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .lb-sorteo-nav:hover { background: rgba(255,255,255,0.3); }
+  .lb-sorteo-nav.prev { left: 12px; }
+  .lb-sorteo-nav.next { right: 12px; }
+  .lb-sorteo-counter {
+    position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); left: 50%;
+    transform: translateX(-50%); color: rgba(255,255,255,0.75); font-size: 0.85rem;
+  }
   .card {
     background: #fff; border-radius: 20px; padding: 28px 24px; max-width: 460px; width: 100%;
     box-shadow: 0 8px 30px rgba(0,0,0,0.08); text-align: center;
@@ -178,6 +191,9 @@
 
 <div id="lightboxSorteoVivo" onclick="cerrarLightboxSorteo()">
   <img id="lightboxImgSorteo">
+  <button class="lb-sorteo-nav prev" id="lbSorteoPrev" onclick="event.stopPropagation();navLightboxSorteo(-1)" aria-label="Anterior">‹</button>
+  <button class="lb-sorteo-nav next" id="lbSorteoNext" onclick="event.stopPropagation();navLightboxSorteo(1)" aria-label="Siguiente">›</button>
+  <div class="lb-sorteo-counter" id="lbSorteoCounter"></div>
 </div>
 
 <script>
@@ -320,7 +336,7 @@ function mostrarPremioInfo(titulo, premios){
         ${p.titulo ? `<div class="premio-titulo-vivo">🎁 ${formatoWhatsapp(p.titulo)}</div>` : ''}
         ${Array.isArray(p.imagenes) && p.imagenes.length ? `
           <div class="sorteo-thumbs">
-            ${p.imagenes.map(url => `<img class="sorteo-thumb" src="${url}" onclick="abrirLightboxSorteo('${url.replace(/'/g,"\\'")}')">`).join('')}
+            ${p.imagenes.map(url => `<img class="sorteo-thumb" src="${url}" onclick="abrirLightboxSorteo(this)">`).join('')}
           </div>` : ''}
       </div>`).join('');
   }
@@ -352,13 +368,61 @@ function resetEstiloEstado(){
   el.style.color = '';
 }
 
-function abrirLightboxSorteo(url){
-  document.getElementById('lightboxImgSorteo').src = url;
+let lbSorteoUrls = [];
+let lbSorteoIdx = 0;
+function abrirLightboxSorteo(thumb){
+  const thumbs = Array.from(document.querySelectorAll('#premiosListaVivo .sorteo-thumb'));
+  lbSorteoUrls = thumbs.map(t => t.src);
+  lbSorteoIdx = Math.max(0, thumbs.indexOf(thumb));
+  if (!lbSorteoUrls.length) lbSorteoUrls = [thumb.src];
+  const varias = lbSorteoUrls.length > 1;
+  document.getElementById('lbSorteoPrev').style.display = varias ? '' : 'none';
+  document.getElementById('lbSorteoNext').style.display = varias ? '' : 'none';
+  document.getElementById('lbSorteoCounter').style.display = varias ? '' : 'none';
+  mostrarImgLightboxSorteo();
   document.getElementById('lightboxSorteoVivo').classList.add('active');
 }
+function mostrarImgLightboxSorteo(){
+  document.getElementById('lightboxImgSorteo').src = lbSorteoUrls[lbSorteoIdx];
+  document.getElementById('lbSorteoCounter').textContent = `${lbSorteoIdx + 1} / ${lbSorteoUrls.length}`;
+}
+function navLightboxSorteo(dir){
+  if (lbSorteoUrls.length < 2) return;
+  lbSorteoIdx = (lbSorteoIdx + dir + lbSorteoUrls.length) % lbSorteoUrls.length;
+  mostrarImgLightboxSorteo();
+}
+// Swipe en celular
+(function(){
+  const lb = document.getElementById('lightboxSorteoVivo');
+  let x0 = null, y0 = null, swiped = false;
+  lb.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) { x0 = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; swiped = false;
+  }, { passive: true });
+  lb.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    const dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      swiped = true;
+      navLightboxSorteo(dx < 0 ? 1 : -1);
+    }
+  });
+  // Evita que el swipe se interprete como clic y cierre la foto
+  lb.addEventListener('click', e => {
+    if (swiped) { e.stopPropagation(); swiped = false; }
+  }, true);
+})();
 function cerrarLightboxSorteo(){
   document.getElementById('lightboxSorteoVivo').classList.remove('active');
 }
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('lightboxSorteoVivo').classList.contains('active')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); navLightboxSorteo(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); navLightboxSorteo(-1); }
+  else if (e.key === 'Escape') cerrarLightboxSorteo();
+});
 
 function mostrarVistaResumen(ganadorNombre, ganadores){
   detenerAnimacionEspera();
