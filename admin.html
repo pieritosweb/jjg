@@ -850,6 +850,10 @@
           <p style="font-size:0.72rem;color:var(--gris);margin:8px 0 0">
             Si agregas preguntas, la gente podrá mandar varias entradas (por ejemplo, una bitácora semanal) — nombre y WhatsApp siempre se cargan solos de su sesión.
           </p>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;margin-top:10px;cursor:pointer">
+            <input type="checkbox" id="retoUnaEntrada" style="width:auto;margin:0">
+            🔒 No permitir agregar más entradas (solo 1 entrada por persona; podrá editarla o eliminarla)
+          </label>
         </div>
         </div>
       </div>
@@ -2568,6 +2572,7 @@ function nuevoReto(){
   retoIdActual = null;
   document.getElementById('retoTitulo').value = '';
   document.getElementById('retoDescripcion').value = '';
+  document.getElementById('retoUnaEntrada').checked = false;
   preguntasRetoEditando = [];
   renderPreguntasRetoEditor();
   document.getElementById('retoFormTitulo').textContent = '➕ Crear Reto';
@@ -2580,6 +2585,7 @@ function cargarRetoParaEditar(id){
   retoIdActual = id;
   document.getElementById('retoTitulo').value = reto.titulo || '';
   document.getElementById('retoDescripcion').value = reto.descripcion || '';
+  document.getElementById('retoUnaEntrada').checked = !!reto.una_entrada;
   preguntasRetoEditando = (Array.isArray(reto.preguntas) ? reto.preguntas : []).map(p => JSON.parse(JSON.stringify(p)));
   renderPreguntasRetoEditor();
   document.getElementById('retoFormTitulo').textContent = `✏️ Editando: ${reto.titulo}`;
@@ -2596,6 +2602,7 @@ function clonarReto(id){
   retoIdActual = null; // null = al guardar se crea uno nuevo
   document.getElementById('retoTitulo').value = `${reto.titulo || ''} (copia)`;
   document.getElementById('retoDescripcion').value = reto.descripcion || '';
+  document.getElementById('retoUnaEntrada').checked = !!reto.una_entrada;
   preguntasRetoEditando = (Array.isArray(reto.preguntas) ? reto.preguntas : []).map(p => JSON.parse(JSON.stringify(p)));
   renderPreguntasRetoEditor();
   document.getElementById('retoFormTitulo').textContent = `📋 Clonando: ${reto.titulo}`;
@@ -2608,6 +2615,7 @@ async function guardarReto(){
   const titulo = document.getElementById('retoTitulo').value.trim();
   const descripcion = document.getElementById('retoDescripcion').value.trim();
   if (!titulo) { showToast('Ponle un título al reto', 'error'); return; }
+  const una_entrada = document.getElementById('retoUnaEntrada').checked;
   const preguntas = preguntasRetoEditando
     .filter(p => p.etiqueta && p.etiqueta.trim())
     .map(p => ({ id: p.id, tipo: p.tipo, etiqueta: p.etiqueta.trim(), opciones: p.opciones || [], permiteOtro: !!p.permiteOtro, requerido: p.requerido !== false, bloqueos: p.bloqueos ? JSON.parse(JSON.stringify(p.bloqueos)) : undefined }));
@@ -2618,7 +2626,7 @@ async function guardarReto(){
     const res = await fetch(url, {
       method: esEdicion ? 'PATCH' : 'POST',
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${ADMIN_TOKEN||SUPABASE_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify(esEdicion ? { titulo, descripcion, preguntas } : { titulo, descripcion, activo: true, preguntas })
+      body: JSON.stringify(esEdicion ? { titulo, descripcion, preguntas, una_entrada } : { titulo, descripcion, activo: true, preguntas, una_entrada })
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));

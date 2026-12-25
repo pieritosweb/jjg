@@ -352,8 +352,44 @@ function renderCampoPregunta(p, idx, valorExistente){
 let historialRetoAbierto = false;
 let historialRetoCache = null;
 
-function renderFormularioPersonalizado(){
+// Si el reto está configurado con "una sola entrada por persona", consulta si el
+// usuario ya tiene una entrada registrada (usa el caché del historial si existe).
+async function yaTieneEntrada(){
+  if (!historialRetoCache) {
+    const res = await fetch(
+      `${SUPABASE_URL}rest/v1/retos_respuestas?reto_id=eq.${reto.id}&email=eq.${encodeURIComponent(usuarioActual.email)}&select=*&order=created_at.desc`,
+      { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } }
+    );
+    const filas = await res.json();
+    historialRetoCache = Array.isArray(filas) ? filas : [];
+  }
+  return historialRetoCache.length > 0;
+}
+
+function renderEntradaUnicaYaEnviada(){
   document.getElementById("card").classList.remove("card-ancho");
+  historialRetoAbierto = true;
+  render(`
+    <div class="ok-msg">
+      <div class="icono">✅</div>
+      <h1>${formatoWhatsapp(reto.titulo)}</h1>
+      <div class="desc">Ya registraste tu entrada en este reto (solo se permite una por persona). Puedes editarla o eliminarla aquí abajo. 🌿</div>
+      <button type="button" class="btn-secundario" id="btnToggleHistorialReto" onclick="toggleHistorialReto()">📜 Ver mi entrada</button>
+      <div id="historialRetoWrap" style="display:none">
+        <div id="historialRetoLista"></div>
+      </div>
+    </div>
+  `);
+  mostrarHistorialRetoAbierto();
+}
+
+async function renderFormularioPersonalizado(){
+  document.getElementById("card").classList.remove("card-ancho");
+  if (reto.una_entrada) {
+    try {
+      if (await yaTieneEntrada()) { renderEntradaUnicaYaEnviada(); return; }
+    } catch (e) {}
+  }
   render(`
     <div class="icono">🎯</div>
     <h1>${formatoWhatsapp(reto.titulo)}</h1>
@@ -478,6 +514,12 @@ async function eliminarRespuestaUsuario(respuestaId){
       return;
     }
     historialRetoCache = historialRetoCache.filter(f => f.id !== respuestaId);
+    if (reto.una_entrada && historialRetoCache.length === 0) {
+      // Borró su única entrada: vuelve a mostrarle el formulario para enviar una nueva
+      historialRetoAbierto = false;
+      renderFormularioPersonalizado();
+      return;
+    }
     pintarHistorialReto(historialRetoCache);
   } catch (e) {
     alert("No se pudo eliminar, intenta de nuevo.");
@@ -572,7 +614,7 @@ async function guardarEdicionRespuestaUsuario(respuestaId){
         <div class="icono">✅</div>
         <h1>¡Cambios guardados!</h1>
         <div class="desc">Tu entrada fue actualizada. 🌿</div>
-        <button onclick="renderFormularioPersonalizado()">➕ Agregar otra entrada</button>
+        ${reto.una_entrada ? "" : `<button onclick="renderFormularioPersonalizado()">➕ Agregar otra entrada</button>`}
         <button type="button" class="btn-secundario" id="btnToggleHistorialReto" onclick="toggleHistorialReto()">📜 Ver mi historial</button>
         <div id="historialRetoWrap" style="display:none">
           <div id="historialRetoLista"></div>
@@ -746,6 +788,13 @@ async function enviarRespuestaPersonalizada(){
     respuestas[p.etiqueta] = valor;
   }
   btn.disabled = true; btn.textContent = "Enviando...";
+  if (reto.una_entrada) {
+    // Revalida contra la base (p. ej. si envió desde otra pestaña) antes de insertar
+    historialRetoCache = null;
+    try {
+      if (await yaTieneEntrada()) { renderEntradaUnicaYaEnviada(); return; }
+    } catch (e) {}
+  }
   try {
     await fetch(`${SUPABASE_URL}rest/v1/retos_respuestas`, {
       method: "POST",
@@ -758,7 +807,7 @@ async function enviarRespuestaPersonalizada(){
         <div class="icono">✅</div>
         <h1>¡Entrada registrada!</h1>
         <div class="desc">Gracias por tu entrada. 🌿</div>
-        <button onclick="renderFormularioPersonalizado()">➕ Agregar otra entrada</button>
+        ${reto.una_entrada ? "" : `<button onclick="renderFormularioPersonalizado()">➕ Agregar otra entrada</button>`}
         <button type="button" class="btn-secundario" id="btnToggleHistorialReto" onclick="toggleHistorialReto()">📜 Ver mi historial</button>
         <div id="historialRetoWrap" style="display:none">
           <div id="historialRetoLista"></div>
