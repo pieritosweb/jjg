@@ -158,6 +158,10 @@ function resolverWspLocal(userId){
   return localStorage.getItem("jjg_wsp_" + userId) || null;
 }
 
+function escaparAttr(texto){
+  return String(texto || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
 async function init(){
   if (!retoSlug) { render('<div class="estado-msg">Este link no es válido. Pídele el link correcto a quien te lo compartió. 🌿</div>'); return; }
 
@@ -165,7 +169,7 @@ async function init(){
   if (session?.user) {
     usuarioActual = {
       id: session.user.id,
-      nombre: session.user.user_metadata?.full_name || session.user.email,
+      nombre: localStorage.getItem("jjg_nombre_" + session.user.id) || session.user.user_metadata?.full_name || session.user.user_metadata?.name || "",
       email: session.user.email,
       wsp: resolverWspLocal(session.user.id),
       access_token: session.access_token
@@ -203,21 +207,29 @@ async function init(){
     return;
   }
 
-  if (!usuarioActual.wsp) {
+  const tienePreguntas = Array.isArray(reto.preguntas) && reto.preguntas.length > 0;
+
+  // Solo los retos con preguntas necesitan este paso previo: el formulario simple ya pide nombre y WhatsApp
+  if (!usuarioActual.wsp && tienePreguntas) {
     render(`
       <div class="icono">🎯</div>
       <h1>${formatoWhatsapp(reto.titulo)}</h1>
       <div class="desc">${formatoWhatsapp(reto.descripcion)}</div>
+      <div class="form-group">
+        <label>Tu nombre y apellido</label>
+        <input type="text" id="fNombreInicial" value="${escaparAttr(usuarioActual.nombre)}">
+      </div>
       <div class="form-group">
         <label>Tu WhatsApp (para coordinar contigo)</label>
         <input type="tel" id="fWspInicial" placeholder="Ej: 987654321" maxlength="9">
       </div>
       <button onclick="guardarWspInicial()">Continuar</button>
     `);
+    const inputWspIni = document.getElementById("fWspInicial");
+    inputWspIni.addEventListener("input", () => { inputWspIni.value = inputWspIni.value.replace(/\D/g, ""); });
     return;
   }
 
-  const tienePreguntas = Array.isArray(reto.preguntas) && reto.preguntas.length > 0;
   if (tienePreguntas) {
     renderFormularioPersonalizado();
     return;
@@ -249,11 +261,11 @@ async function init(){
     <div class="desc">${formatoWhatsapp(reto.descripcion)}</div>
     <div class="form-group">
       <label>Tu nombre</label>
-      <input type="text" id="fNombre" value="${usuarioActual.nombre || ""}">
+      <input type="text" id="fNombre" value="${escaparAttr(usuarioActual.nombre)}">
     </div>
     <div class="form-group">
       <label>Tu WhatsApp</label>
-      <input type="tel" id="fWsp" placeholder="Ej: 987654321" maxlength="9">
+      <input type="tel" id="fWsp" placeholder="Ej: 987654321" maxlength="9" value="${escaparAttr(usuarioActual.wsp)}">
     </div>
     <button id="btnConfirmar" onclick="confirmarInscripcion()">✅ Confirmar inscripción</button>
   `);
@@ -274,6 +286,8 @@ async function confirmarInscripcion(){
   const wsp = document.getElementById("fWsp").value.trim();
   if (!nombre) { alert("Ponle tu nombre"); return; }
   if (!wsp || wsp.length < 9) { alert("WhatsApp inválido"); return; }
+  localStorage.setItem("jjg_nombre_" + usuarioActual.id, nombre);
+  localStorage.setItem("jjg_wsp_" + usuarioActual.id, wsp);
   const btn = document.getElementById("btnConfirmar");
   btn.disabled = true; btn.textContent = "Enviando...";
   try {
@@ -296,10 +310,14 @@ async function confirmarInscripcion(){
 }
 
 function guardarWspInicial(){
+  const nombre = document.getElementById("fNombreInicial").value.trim();
   const wsp = document.getElementById("fWspInicial").value.trim().replace(/\D/g,"");
+  if (!nombre) { alert("Ponle tu nombre"); return; }
   if (!wsp || wsp.length < 9) { alert("WhatsApp inválido"); return; }
   localStorage.setItem("jjg_wsp_" + usuarioActual.id, wsp);
+  localStorage.setItem("jjg_nombre_" + usuarioActual.id, nombre);
   usuarioActual.wsp = wsp;
+  usuarioActual.nombre = nombre;
   init();
 }
 
