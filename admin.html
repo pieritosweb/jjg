@@ -2373,8 +2373,9 @@ async function renderRetos(){
           <button class="btn-sm" onclick="clonarReto(${r.id})" title="Crear un reto nuevo a partir de este">📋 Clonar</button>
           <button class="btn-sm" onclick="copiarLinkReto('${r.slug}')">🔗 Copiar link</button>
           ${r.finalizado
-            ? `<button class="btn-sm" onclick="reiniciarReto(${r.id})">🔄 Reiniciar</button>`
+            ? `<button class="btn-sm" onclick="reiniciarReto(${r.id})" title="Vuelve a aceptar respuestas (no borra nada)">▶️ Reactivar</button>`
             : `<button class="btn-sm danger" onclick="finalizarReto(${r.id})">🏁 Finalizar</button>`}
+          <button class="btn-sm danger" onclick="borrarRespuestasReto(${r.id})" title="Borra todas las respuestas e inscripciones; mantiene la configuración y las preguntas">🧹 Reiniciar desde cero</button>
           <button class="btn-sm danger" onclick="eliminarReto(${r.id})">🗑️ Eliminar</button>
         </div></td>
       </tr>`).join('');
@@ -2664,9 +2665,37 @@ async function reiniciarReto(id){
       body: JSON.stringify({ finalizado: false, activo: true })
     });
     renderRetos();
-    showToast('Reto reiniciado 🔄 — vuelve a aceptar respuestas', 'success');
+    showToast('Reto reactivado ▶️ — vuelve a aceptar respuestas', 'success');
   } catch (e) {
-    showToast('Error al reiniciar', 'error');
+    showToast('Error al reactivar', 'error');
+  }
+}
+
+// Borra todas las respuestas e inscripciones de un reto para empezar desde cero.
+// No toca el reto en sí (título, descripción, preguntas ni configuración).
+async function borrarRespuestasReto(id){
+  const reto = retosData.find(r => r.id === id);
+  const titulo = reto?.titulo || 'este reto';
+  if (!confirm(`¿Reiniciar "${titulo}" desde cero?\n\nSe borrarán TODAS sus respuestas e inscripciones (y la gente podrá volver a registrarse). La configuración y las preguntas se mantienen.\n\nNo se puede deshacer.`)) return;
+  const headers = { apikey: SUPABASE_KEY, Authorization: `Bearer ${ADMIN_TOKEN||SUPABASE_KEY}`, Prefer: 'return=representation' };
+  try {
+    const [rResp, rInsc] = await Promise.all([
+      fetch(`${SUPABASE_URL}/rest/v1/retos_respuestas?reto_id=eq.${id}`, { method: 'DELETE', headers }),
+      fetch(`${SUPABASE_URL}/rest/v1/retos_inscripciones?reto_id=eq.${id}`, { method: 'DELETE', headers })
+    ]);
+    if (!rResp.ok || !rInsc.ok) throw new Error();
+    const borradas = (await rResp.json()).length + (await rInsc.json()).length;
+    // Verifica que no quedó nada (si la base no permite borrar, el DELETE "funciona" pero no borra filas)
+    const [cResp, cInsc] = await Promise.all([
+      fetch(`${SUPABASE_URL}/rest/v1/retos_respuestas?reto_id=eq.${id}&select=id`, { headers }),
+      fetch(`${SUPABASE_URL}/rest/v1/retos_inscripciones?reto_id=eq.${id}&select=id`, { headers })
+    ]);
+    const quedan = (await cResp.json()).length + (await cInsc.json()).length;
+    renderRetos();
+    if (quedan > 0) { showToast(`No se pudieron borrar ${quedan} registro(s): revisa los permisos en Supabase`, 'error'); return; }
+    showToast(`Reto reiniciado desde cero 🧹 (${borradas} registro(s) borrado(s))`, 'success');
+  } catch (e) {
+    showToast('Error al reiniciar el reto', 'error');
   }
 }
 
