@@ -4113,13 +4113,26 @@ async function sorteoListo(){
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/sorteos_historial?slug=eq.${slugSorteoActual}`, {
       method: 'PATCH',
-      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${ADMIN_TOKEN||SUPABASE_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${ADMIN_TOKEN||SUPABASE_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
       body: JSON.stringify(body)
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));
       showToast(`Error al publicar: ${errBody.message || 'revisa que corriste el SQL más reciente'}`, 'error');
       return;
+    }
+    // Verifica que los boletos realmente quedaron guardados en la base
+    if (modoSorteoParticipantes === 'boletos') {
+      const filasGuardadas = await res.json().catch(() => []);
+      const esperado = body.participantes_boletos.por_participante;
+      const guardado = leerInfoBoletosFila(filasGuardadas[0]).porParticipante;
+      const coincide = Object.keys(esperado).length === Object.keys(guardado).length && Object.keys(esperado).every(k => guardado[k] === esperado[k]);
+      if (!coincide) {
+        showToast('⚠️ El sorteo se publicó pero los boletos NO quedaron guardados — avísame', 'error');
+        console.warn('Boletos esperados vs guardados', esperado, filasGuardadas[0]);
+        return;
+      }
+      boletosGuardadosSorteo = guardado;
     }
   } catch (e) {
     showToast('Error al publicar los detalles', 'error');
@@ -4136,7 +4149,8 @@ async function sorteoListo(){
     canal.send({ type: 'broadcast', event: 'participantes', payload: { nombres: nombresAbreviados } });
   }
   renderHistorialSorteos();
-  showToast('Sorteo listo 🎯 — ronda nueva publicada en el link en vivo', 'success');
+  const conExtra = modoSorteoParticipantes === 'boletos' ? Object.keys(boletosGuardadosSorteo).length : 0;
+  showToast(`Sorteo listo 🎯 — ronda nueva publicada en el link en vivo${conExtra ? ` (boletos guardados: ${conExtra} con más de 1 🎟️)` : ''}`, 'success');
 }
 
 function asegurarCanalSorteoVivo(){
@@ -4716,7 +4730,8 @@ async function importarListaLibre(accion){
 
   if (!texto) { showToast('Pega nombres, sube un archivo, o pega un link primero', 'error'); return; }
 
-  const columnaBoletos = modoSorteoParticipantes === 'boletos' ? document.getElementById('sorteoLibreColumnaBoletos').value.trim() : '';
+  // Se lee siempre (si hay columna indicada), para no perder los boletos al pasar de "Libre" a "Boletos"
+  const columnaBoletos = document.getElementById('sorteoLibreColumnaBoletos').value.trim();
   const nuevos = extraerParticipantesDeTexto(texto, columna, columnaBoletos);
   if (!nuevos.length) { showToast('No encontré nombres — revisa la columna elegida', 'error'); return; }
 
@@ -4777,14 +4792,20 @@ function etiquetasVivoSorteo(lista){
     return `${base} · ${b} boleto${b > 1 ? 's' : ''}`;
   });
 }
+// La clave es el NOMBRE: es lo único que se guarda de la lista (participantes_libre_nombres),
+// así que al recargar el sorteo los boletos se vuelven a encontrar aunque vinieran de un reto con email.
+function claveBoletos(p){ return String(p?.nombre || p?.email || '').trim(); }
 function mapaBoletosActual(){
   const mapa = {};
-  participantesSorteo.forEach(p => { if (boletosDe(p) > 1) mapa[identidadParticipante(p)] = boletosDe(p); });
+  participantesSorteo.forEach(p => {
+    const b = Math.max(1, parseInt(p?.boletos) || 1);
+    if (b > 1 && claveBoletos(p)) mapa[claveBoletos(p)] = b;
+  });
   return mapa;
 }
 function aplicarBoletosGuardados(){
   participantesSorteo.forEach(p => {
-    if (p.boletos == null) p.boletos = boletosGuardadosSorteo[identidadParticipante(p)] || 1;
+    if (p.boletos == null) p.boletos = boletosGuardadosSorteo[claveBoletos(p)] || boletosGuardadosSorteo[identidadParticipante(p)] || 1;
   });
 }
 function guardarBoletosSorteo(){
