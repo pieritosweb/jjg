@@ -4200,7 +4200,7 @@ async function renderHistorialSorteos(){
           <button class="btn-sm" onclick="copiarLinkHistorial('${s.slug}')">🔗 Copiar link</button>
           ${s.slug !== slugSorteoActual ? `<button class="btn-sm" onclick="cargarSorteoDesdeHistorial('${s.slug}')">📂 Cargar</button>` : ''}
           ${!s.finalizado ? `<button class="btn-sm danger" onclick="finalizarSorteo(${s.id}, '${s.slug}')">🏁 Finalizar</button>` : ''}
-          ${s.finalizado ? `<button class="btn-sm" onclick="reiniciarSorteo(${s.id}, '${s.slug}')">🔄 Reiniciar</button>` : ''}
+          <button class="btn-sm danger" onclick="reiniciarSorteo(${s.id}, '${s.slug}')" title="Borra los ganadores y vuelve a empezar; mantiene título, premios, participantes y boletos">🧹 Reiniciar desde cero</button>
           <button class="btn-sm danger" onclick="eliminarSorteo(${s.id})">🗑️ Eliminar</button>
         </div></td>
       </tr>`).join('');
@@ -4231,7 +4231,7 @@ function copiarLinkHistorial(slug){
   });
 }
 async function reiniciarSorteo(id, slug){
-  if (!confirm('¿Reiniciar este sorteo? Esto BORRA a todos los ganadores anteriores de este link y empieza el sorteo completamente desde cero.')) return;
+  if (!confirm('¿Reiniciar este sorteo desde cero?\n\nSe BORRAN todos los ganadores de este link y el sorteo vuelve a quedar activo, listo para girar de nuevo.\n\nSe mantienen: título, premios, lista de participantes y boletos.\n\nNo se puede deshacer.')) return;
   try {
     await fetch(`${SUPABASE_URL}/rest/v1/sorteos_historial?id=eq.${id}`, {
       method: 'PATCH',
