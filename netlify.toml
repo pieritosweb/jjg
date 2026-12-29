@@ -65,9 +65,27 @@
   status = 200
   force = true
 
-# Los documentos internos de QA no se sirven en la web
+# Los documentos internos de QA no se sirven en la web (Netlify ignora mayúsculas en los archivos, pero no en las reglas)
 [[redirects]]
   from = "/qa/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/QA/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/Qa/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/qA/*"
   to = "/404.html"
   status = 404
   force = true
