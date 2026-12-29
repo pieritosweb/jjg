@@ -4520,17 +4520,19 @@ function fechaDePagoReserva(r, hoyPeru){
 }
 
 // Día y mes del último "→ Pagado" de la nota del admin (la nota no guarda el año).
-// Si ese "Pagado" está pegado a una corrección administrativa (desarchivar /
-// cambio de producto) en las líneas cercanas, no es un pago nuevo — es una
-// re-confirmación para poder re-archivar — y se sigue buscando hacia atrás.
+// Si justo ANTES de ese "Pagado" (hasta 2 líneas) hay una corrección administrativa
+// (desarchivar / cambio de producto), no es un pago nuevo — es la re-confirmación
+// para poder re-archivar, que siempre se marca después de la corrección — y se
+// sigue buscando hacia atrás el pago real. Solo se miran las líneas anteriores:
+// una corrección que viene DESPUÉS de un pago no lo anula.
 function extraerDiaMesUltimoPago(notaAdmin){
   if (!notaAdmin) return null;
   const lineas = notaAdmin.split('\n');
   for (let i = lineas.length - 1; i >= 0; i--) {
     const m = lineas[i].match(/^\[(\d{1,2})\/(\d{1,2}),\s*[^\]]*\]\s*(?:Estado\s*)?→\s*[Pp]agado/);
     if (!m) continue;
-    const cercanas = lineas.slice(Math.max(0, i - 2), i + 3);
-    if (cercanas.some(l => l.includes('Desarchivada') || l.includes('Producto cambiado'))) continue;
+    const anteriores = lineas.slice(Math.max(0, i - 2), i);
+    if (anteriores.some(l => l.includes('Desarchivada') || l.includes('Producto cambiado'))) continue;
     return { dia: parseInt(m[1], 10), mes: parseInt(m[2], 10) };
   }
   return null;
