@@ -64,3 +64,10 @@
   to = "/wrapped.html"
   status = 200
   force = true
+
+# Los documentos internos de QA no se sirven en la web
+[[redirects]]
+  from = "/qa/*"
+  to = "/404.html"
+  status = 404
+  force = true
