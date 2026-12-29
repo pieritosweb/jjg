@@ -4188,10 +4188,10 @@ async function renderHistorialSorteos(){
         <td style="font-size:0.78rem">${new Date(s.created_at).toLocaleString('es-PE', { timeZone: 'America/Lima' })}</td>
         <td>${
           Array.isArray(s.ganadores) && s.ganadores.length
-            ? s.ganadores.map(g => g.titulo ? `${g.titulo}: <strong>${g.nombre}</strong>` : `<strong>${g.nombre}</strong>`).join('<br>')
-            : (s.ganador_nombre || '<span style="color:#ccc">—</span>')
+            ? s.ganadores.map(g => g.titulo ? `${escHtmlAdmin(g.titulo)}: <strong>${escHtmlAdmin(g.nombre)}</strong>` : `<strong>${escHtmlAdmin(g.nombre)}</strong>`).join('<br>')
+            : (s.ganador_nombre ? escHtmlAdmin(s.ganador_nombre) : '<span style="color:#ccc">—</span>')
         }</td>
-        <td title="${Array.isArray(s.participantes_nombres) && s.participantes_nombres.length ? s.participantes_nombres.join(', ') : ''}" style="${Array.isArray(s.participantes_nombres) && s.participantes_nombres.length ? 'cursor:help;text-decoration:underline dotted' : ''}">${s.cantidad_participantes ?? '<span style="color:#ccc">—</span>'}</td>
+        <td title="${Array.isArray(s.participantes_nombres) && s.participantes_nombres.length ? escHtmlAdmin(s.participantes_nombres.join(', ')) : ''}" style="${Array.isArray(s.participantes_nombres) && s.participantes_nombres.length ? 'cursor:help;text-decoration:underline dotted' : ''}">${s.cantidad_participantes ?? '<span style="color:#ccc">—</span>'}</td>
         <td style="text-align:center">
           <button class="toggle-activo ${false===s.activo?"off":"on"}" onclick="${s.activo?`darDeBajaSorteo(${s.id})`:`reactivarSorteo(${s.id})`}" title="${false===s.activo?"Oculto — clic para reactivar":"Visible — clic para ocultar"}"></button>
         </td>
@@ -4398,7 +4398,7 @@ function renderChipsParticipantesSorteo(){
     return `
     <label class="sorteo-chip">
       <input type="checkbox" class="sorteo-check" data-idx="${i}" ${marcado ? 'checked' : ''} onchange="broadcastParticipantesActuales()">
-      <span>${c.manual ? '✍️ ' : ''}${c.nombre || c.email}</span>
+      <span>${c.manual ? '✍️ ' : ''}${escHtmlAdmin(c.nombre || c.email || '')}</span>
       ${modoSorteoParticipantes === 'boletos' ? `<span title="Boletos (más boletos = más chances; se muestra en el sorteo en vivo)" style="font-size:0.75rem;margin-left:2px">🎟️</span><input type="number" min="1" max="99" value="${boletosDe(c)}" onclick="event.stopPropagation()" onchange="cambiarBoletosParticipante(${i}, this.value)" style="width:42px;padding:1px 3px;margin:0;font-size:0.75rem">` : ''}
       ${c.manual ? `<button type="button" title="Quitar de la lista" onclick="event.preventDefault();quitarParticipanteManualClientes(${i})" style="border:none;background:none;cursor:pointer;color:#c0392b;padding:0 0 0 2px;font-size:0.8rem">✕</button>` : ''}
     </label>`;
@@ -4515,45 +4515,55 @@ function actualizarEtiquetaModoClientes(){
 // se COBRÓ, no cuando se creó la reserva. Si no hay registro, devuelve null y
 // quien la llama usa la fecha de creación como respaldo.
 function fechaDePagoReserva(r, hoyPeru){
-  if (!r || !r.nota_admin) return null;
-  const lineas = r.nota_admin.split('\n');
-  for (let i = lineas.length - 1; i >= 0; i--) {
-    const m = lineas[i].match(/^\[(\d{1,2})\/(\d{1,2}),\s*[^\]]*\]\s*(?:Estado\s*)?→\s*[Pp]agado/);
-    if (!m) continue;
-    const cercanas = lineas.slice(Math.max(0, i - 2), i + 3);
-    if (cercanas.some(l => l.includes('Desarchivada') || l.includes('Producto cambiado'))) continue;
-    const dia = parseInt(m[1], 10), mes = parseInt(m[2], 10);
-    let anio = hoyPeru.getFullYear();
-    if (mes - 1 > hoyPeru.getMonth()) anio--; // ej: pago del 28/12 visto en enero
-    return new Date(anio, mes - 1, dia);
-  }
-  return null;
+  if (!r) return null;
+  return extraerFechaUltimoPago(r.nota_admin, r.created_at, hoyPeru);
 }
 
-function extraerMesUltimoPago(notaAdmin){
+// Día y mes del último "→ Pagado" de la nota del admin (la nota no guarda el año).
+// Si ese "Pagado" está pegado a una corrección administrativa (desarchivar /
+// cambio de producto) en las líneas cercanas, no es un pago nuevo — es una
+// re-confirmación para poder re-archivar — y se sigue buscando hacia atrás.
+function extraerDiaMesUltimoPago(notaAdmin){
   if (!notaAdmin) return null;
   const lineas = notaAdmin.split('\n');
   for (let i = lineas.length - 1; i >= 0; i--) {
     const m = lineas[i].match(/^\[(\d{1,2})\/(\d{1,2}),\s*[^\]]*\]\s*(?:Estado\s*)?→\s*[Pp]agado/);
     if (!m) continue;
-    // Si este "Pagado" está pegado a una corrección administrativa
-    // (desarchivar / cambio de producto) en las líneas cercanas, no
-    // es un pago nuevo — es una re-confirmación para poder re-archivar.
-    // Seguimos buscando hacia atrás el pago real.
     const cercanas = lineas.slice(Math.max(0, i - 2), i + 3);
-    const esCorreccion = cercanas.some(l => l.includes('Desarchivada') || l.includes('Producto cambiado'));
-    if (esCorreccion) continue;
-    return parseInt(m[2], 10);
+    if (cercanas.some(l => l.includes('Desarchivada') || l.includes('Producto cambiado'))) continue;
+    return { dia: parseInt(m[1], 10), mes: parseInt(m[2], 10) };
   }
   return null;
+}
+
+// Fecha completa (hora Perú) del último pago. Como la nota no trae el año, se
+// deduce de la fecha de creación de la reserva: el pago es el primer día/mes que
+// cae en o después de la creación. Así un pago de diciembre del año pasado no se
+// confunde con uno de diciembre de este año. Sin fecha de creación, se usa el año
+// actual (o el anterior si ese mes todavía no llegó).
+function extraerFechaUltimoPago(notaAdmin, createdAt, hoyPeru){
+  const dm = extraerDiaMesUltimoPago(notaAdmin);
+  if (!dm) return null;
+  const creado = createdAt ? new Date(new Date(createdAt).toLocaleString('en-US', { timeZone: 'America/Lima' })) : null;
+  if (creado && !isNaN(creado)) {
+    const diaCreado = new Date(creado.getFullYear(), creado.getMonth(), creado.getDate());
+    let anio = creado.getFullYear();
+    // 1 día de tolerancia por diferencias de hora entre la nota y created_at
+    if (new Date(anio, dm.mes - 1, dm.dia) < new Date(diaCreado.getTime() - 86400000)) anio++;
+    return new Date(anio, dm.mes - 1, dm.dia);
+  }
+  const hoy = hoyPeru || new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Lima' }));
+  let anio = hoy.getFullYear();
+  if (dm.mes - 1 > hoy.getMonth()) anio--; // ej: pago del 28/12 visto en enero
+  return new Date(anio, dm.mes - 1, dm.dia);
 }
 
 async function cargarParticipantesClientesWeb(){
   const cont = document.getElementById('tablaParticipantesSorteo');
   actualizarEtiquetaModoClientes();
   try {
-    const { month } = limitesMesPeru();
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/reservas?select=email,nombre,wsp,nota_admin,estado`, {
+    const { month, year } = limitesMesPeru();
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/reservas?select=email,nombre,wsp,nota_admin,estado,created_at`, {
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${ADMIN_TOKEN||SUPABASE_KEY}` }
     });
     const filas = await res.json();
@@ -4562,8 +4572,8 @@ async function cargarParticipantesClientesWeb(){
     (Array.isArray(filas) ? filas : []).forEach(r => {
       const estadoActual = r.estado || 'pendiente';
       if (estadoActual === 'pendiente') return;
-      const mesDePago = extraerMesUltimoPago(r.nota_admin);
-      if (mesDePago !== month) return;
+      const fechaPago = extraerFechaUltimoPago(r.nota_admin, r.created_at);
+      if (!fechaPago || fechaPago.getMonth() + 1 !== month || fechaPago.getFullYear() !== year) return;
       const clave = r.email || r.wsp || r.nombre;
       if (!clave || vistos.has(clave)) return;
       vistos.add(clave);
@@ -5001,7 +5011,7 @@ async function girarSorteo(){
 
   reel.style.transition = 'none';
   reel.style.transform = 'translateY(0)';
-  reel.innerHTML = nombresAbreviados.map(n => `<div class="sorteo-reel-item">${n.slice(0,26)}</div>`).join('');
+  reel.innerHTML = nombresAbreviados.map(n => `<div class="sorteo-reel-item">${escHtmlAdmin(n.slice(0,26))}</div>`).join('');
   void reel.offsetHeight;
 
   const finalPos = -(ITEM_H * (indexGanador - 1));
@@ -5068,7 +5078,7 @@ function mostrarAccionesPostGiro(){
     return;
   }
   const nombreGanador = ganadorActualSorteo.nombre || ganadorActualSorteo.email;
-  cont.innerHTML = `<button class="btn-sm danger" onclick="confirmarGanadorActual()">🗑️ Remover ${nombreGanador} y sortear el siguiente premio</button>`;
+  cont.innerHTML = `<button class="btn-sm danger" onclick="confirmarGanadorActual()">🗑️ Remover ${escHtmlAdmin(nombreGanador || '')} y sortear el siguiente premio</button>`;
   cont.style.display = 'block';
   if (btn) btn.disabled = true;
 }
@@ -5147,7 +5157,7 @@ async function mostrarResumenCompletoSorteo(){
   if (resumen) {
     resumen.innerHTML = `
       <div style="font-weight:700;margin-bottom:8px;font-family:'Spectral',serif;font-size:1.05rem">🎉 ¡Sorteo completo!</div>
-      ${ganadoresRegistrados.map(g => `<div style="margin-bottom:4px">${g.titulo ? '🏆 ' + g.titulo + ': ' : ''}<strong>${g.ganador.nombre || g.ganador.email}</strong></div>`).join('')}
+      ${ganadoresRegistrados.map(g => `<div style="margin-bottom:4px">${g.titulo ? '🏆 ' + escHtmlAdmin(g.titulo) + ': ' : ''}<strong>${escHtmlAdmin(g.ganador.nombre || g.ganador.email || '')}</strong></div>`).join('')}
       <button class="btn-sm" style="margin-top:10px" onclick="volverASortear()">🔁 Volver a sortear (revisa los premios y participantes primero)</button>
     `;
     resumen.style.display = 'block';
